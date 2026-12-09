@@ -1,0 +1,6 @@
+{
+  "name": "Śāradā Gurukulam (शारदा गुरुकुलम्)",
+  "description": "A complete 1-year (52-week) traditional Gurukul Sanskrit mastery platform with deterministic Pāṇinian computation and seamless English-to-Sanskrit and Hindi-to-Sanskrit bilingual instruction.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

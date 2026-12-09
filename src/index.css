@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  /* 60-30-10 Split-Complementary Jewel-Tone System */
+  --bg-canvas: #F6F7FB;
+  --bg-surface: #FFFFFF;
+  --ink-primary: #111827;
+  --ink-secondary: #475569;
+  --border-subtle: #E2E8F0;
+  --border-lip: #CBD5E1;
+
+  /* Jewel Accents */
+  --accent-saffron: #EA580C;
+  --accent-saffron-hover: #C2410C;
+  --accent-saffron-lip: #9A3412;
+  --accent-teal: #0F766E;
+  --accent-navy: #1E293B;
+  --accent-sapphire: #1D4ED8;
+  --accent-gold: #D97706;
+  --accent-gold-ring: #F59E0B;
+  --accent-emerald: #059669;
+  --accent-crimson: #DC2626;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    min-height: 100vh;
+  }
+}
+
+.font-deva-mula {
+  font-family: 'Tiro Devanagari Sanskrit', 'Noto Serif Devanagari', serif;
+  line-height: 1.95;
+  padding-top: 0.08em;
+  padding-bottom: 0.08em;
+}
+
+.font-deva-tika {
+  font-family: 'Noto Serif Devanagari', 'Tiro Devanagari Sanskrit', serif;
+  line-height: 1.85;
+}
+
+.font-scholar {
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+
+.font-ui {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.font-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-bottom-width: 2px;
+  border-bottom-color: #CBD5E1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
