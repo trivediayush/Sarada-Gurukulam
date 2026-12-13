@@ -165,18 +165,37 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return () => unsub();
   }, [hydrateFromServer]);
 
+  const getFreshToken = useCallback(async (): Promise<string | null> => {
+    if (!user) return idToken;
+    try {
+      const fresh = await user.getIdToken();
+      if (fresh !== idToken) setIdToken(fresh);
+      return fresh;
+    } catch {
+      return idToken;
+    }
+  }, [user, idToken]);
+
   // Persist medium preference to PostgreSQL when signed in
   useEffect(() => {
-    if (!idToken) return;
-    fetch('/api/preferences', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ preferredMedium: medium }),
-    }).catch(() => {});
-  }, [medium, idToken]);
+    if (!user && !idToken) return;
+    let active = true;
+    void (async () => {
+      const token = await getFreshToken();
+      if (!active || !token) return;
+      await fetch('/api/preferences', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ preferredMedium: medium }),
+      }).catch(() => {});
+    })();
+    return () => {
+      active = false;
+    };
+  }, [medium, user, idToken, getFreshToken]);
 
   const signInWithGoogle = async () => {
     if (authBusy) return;
@@ -233,13 +252,14 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return next;
     });
 
-    if (idToken) {
+    const token = await getFreshToken();
+    if (token) {
       try {
         await fetch(`/api/progress/week/${update.weekNumber}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(update),
         });
@@ -269,12 +289,13 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return next;
     });
 
-    if (idToken) {
+    const token = await getFreshToken();
+    if (token) {
       try {
         await fetch(`/api/progress/week/${weekNumber}/reset`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${idToken}`,
+            Authorization: `Bearer ${token}`,
           },
         });
       } catch (err) {
@@ -296,13 +317,14 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       // Ignore
     }
 
-    if (idToken) {
+    const token = await getFreshToken();
+    if (token) {
       try {
         await fetch('/api/dinacharya', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(next),
         });
@@ -323,13 +345,14 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return next;
     });
 
-    if (idToken) {
+    const token = await getFreshToken();
+    if (token) {
       try {
         await fetch('/api/srs', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(card),
         });

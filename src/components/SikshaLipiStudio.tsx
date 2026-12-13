@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useMedium } from '../context/MediumContext';
 import { UCCARANA_STHANAS, diagnoseHindiInterference } from '../engine/shiksha';
 import { phoneticToDevanagari, transliterate } from '../engine/transliterate';
 import { DevanagariWritingLab } from './DevanagariWritingLab';
 import { PronunciationLab } from './PronunciationLab';
+import { SPRING_BOUNCY, SPRING_SNAPPY } from '../utils/motionPresets';
 
 interface TractPoint {
   id: string;
@@ -43,17 +45,17 @@ export const SikshaLipiStudio: React.FC = () => {
 
   return (
     <section className="space-y-6">
-      {/* Studio Banner */}
-      <header className="rounded-2xl bg-[#0F766E] border-b-4 border-[#115E59] p-5 sm:p-6 text-white">
-        <p className="font-deva-mula text-sm text-white/85">
+      {/* Vivid Imperial Violet-to-Indigo Studio Banner */}
+      <header className="rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#6D28D9] to-[#2563EB] banner-yantra-pattern border-b-4 border-[#4C1D95] p-5 sm:p-6 text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#EDE9FE]">
           पाणिनीय-शिक्षा · उच्चारण-स्थान एवं देवनागरी-लिपि प्रयोगशाला
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance]">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
           {medium === 'hi'
             ? 'शिक्षा एवं लिपि · उच्चारण-स्थान व लेखन शाला'
             : 'Śikṣā & Lipi · Vocal-Tract Articulation & Devanāgarī Lab'}
         </h1>
-        <p className="mt-1 max-w-2xl text-xs sm:text-sm text-white/85">
+        <p className="mt-1 max-w-2xl text-xs sm:text-sm text-white/90">
           {medium === 'hi'
             ? 'मुख-विवर के सभी उच्चारण-स्थानों का संवादात्मक मानचित्र, सजीव रेखाक्रम लेखन-फलक तथा मात्रा-काल उच्चारण परीक्षण।'
             : 'Interactive midsagittal vocal-tract articulation explorer, HTML5 Canvas Devanāgarī stroke-order lab, Web Audio mātrā cadence analyzer, and phonetic IME.'}
@@ -61,10 +63,10 @@ export const SikshaLipiStudio: React.FC = () => {
       </header>
 
       {/* Interactive SVG Vocal-Tract Articulation Diagram + Active Phoneme Card */}
-      <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6">
+      <div className="rounded-2xl bg-white border border-[#DDD6FE] border-b-2 border-b-[#C4B5FD] p-5 sm:p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
           <div>
-            <h2 className="text-base font-extrabold text-[#111827]">
+            <h2 className="text-base font-extrabold text-[#0F172A]">
               {medium === 'hi'
                 ? 'उच्चारण-स्थान मानचित्र (पाणिनीय शिक्षा)'
                 : 'Interactive Vocal-Tract Articulation Diagram (Uccāraṇa-Sthāna)'}
@@ -80,19 +82,22 @@ export const SikshaLipiStudio: React.FC = () => {
             {UCCARANA_STHANAS.map((st) => {
               const active = st.id === activeSthana.id;
               return (
-                <button
+                <motion.button
                   key={st.id}
                   type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_SNAPPY}
                   onClick={() => setSelectedSthanaId(st.id)}
                   aria-pressed={active}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                     active
-                      ? 'border-[#EA580C] border-b-2 border-b-[#9A3412] bg-[#EA580C] text-white'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1] hover:text-[#111827]'
+                      ? 'border-[#7C3AED] border-b-2 border-b-[#4C1D95] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-xs'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#C4B5FD] hover:text-[#6D28D9]'
                   }`}
                 >
                   {st.sthanaSa}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -100,7 +105,7 @@ export const SikshaLipiStudio: React.FC = () => {
 
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_1fr] items-center">
           {/* Interactive Midsagittal SVG Vocal-Tract Diagram */}
-          <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex items-center justify-center">
+          <div className="rounded-2xl bg-gradient-to-br from-[#F5F3FF]/70 via-[#F8FAFC] to-[#EFF6FF]/70 border border-[#DDD6FE] p-4 flex items-center justify-center">
             <svg
               viewBox="0 0 420 300"
               data-testid="vocal-tract-svg"
@@ -121,17 +126,17 @@ export const SikshaLipiStudio: React.FC = () => {
               <path
                 d="M116 122 C136 92 188 86 226 106 C248 118 256 142 254 168"
                 fill="none"
-                stroke={selectedSthanaId === 'dantoshtha' ? '#EA580C' : '#0F766E'}
+                stroke={selectedSthanaId === 'dantoshtha' ? '#F97316' : '#0D9488'}
                 strokeWidth={selectedSthanaId === 'dantoshtha' ? '3.5' : '2'}
                 strokeDasharray="4 3"
                 pointerEvents="none"
               />
 
-              {/* Palate Roof: Teeth -> Alveolar/Mūrdhā -> Hard Palate (Tālu) -> Velum -> Pharynx/Kaṇṭha */}
+              {/* Palate Roof */}
               <path
                 d="M114 176 L138 164 C162 140 192 130 224 146 C246 156 254 180 250 220 L246 276"
                 fill="none"
-                stroke="#0F766E"
+                stroke="#0D9488"
                 strokeWidth="3"
                 strokeLinecap="round"
                 pointerEvents="none"
@@ -140,16 +145,36 @@ export const SikshaLipiStudio: React.FC = () => {
               {/* Tongue Body Silhouette */}
               <path
                 d="M126 196 C152 178 186 172 216 184 C232 192 232 216 226 244 L218 276"
-                fill="#EFF6FF"
-                stroke="#1D4ED8"
+                fill="#EDE9FE"
+                stroke="#7C3AED"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 pointerEvents="none"
               />
 
               {/* Upper & Lower Teeth markers */}
-              <rect x="132" y="158" width="9" height="12" rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1.5" pointerEvents="none" />
-              <rect x="132" y="182" width="9" height="11" rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1.5" pointerEvents="none" />
+              <rect
+                x="132"
+                y="158"
+                width="9"
+                height="12"
+                rx="2"
+                fill="#FFFFFF"
+                stroke="#475569"
+                strokeWidth="1.5"
+                pointerEvents="none"
+              />
+              <rect
+                x="132"
+                y="182"
+                width="9"
+                height="11"
+                rx="2"
+                fill="#FFFFFF"
+                stroke="#475569"
+                strokeWidth="1.5"
+                pointerEvents="none"
+              />
 
               {/* Interactive Articulation Nodes */}
               {TRACT_POINTS.map((pt) => {
@@ -172,27 +197,29 @@ export const SikshaLipiStudio: React.FC = () => {
                     {/* Generous transparent hit target */}
                     <circle cx={pt.cx} cy={pt.cy} r="18" fill="transparent" />
                     {active && (
-                      <circle
+                      <motion.circle
                         cx={pt.cx}
                         cy={pt.cy}
-                        r="16"
-                        fill="#EA580C"
-                        fillOpacity="0.16"
+                        r="17"
+                        initial={{ opacity: 0.45 }}
+                        animate={{ opacity: [0.32, 0.1, 0.32] }}
+                        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                        fill="#F97316"
                       />
                     )}
                     <circle
                       cx={pt.cx}
                       cy={pt.cy}
                       r={active ? '8.5' : '6'}
-                      fill={active ? '#EA580C' : '#FFFFFF'}
-                      stroke={active ? '#9A3412' : '#0F766E'}
+                      fill={active ? '#F97316' : '#FFFFFF'}
+                      stroke={active ? '#9A3412' : '#7C3AED'}
                       strokeWidth="2.5"
                     />
                     <text
                       x={pt.labelX}
                       y={pt.labelY}
                       fontSize="11"
-                      fontWeight={active ? '700' : '600'}
+                      fontWeight={active ? '800' : '600'}
                       fill={active ? '#EA580C' : '#334155'}
                       className="select-none"
                     >
@@ -204,55 +231,65 @@ export const SikshaLipiStudio: React.FC = () => {
             </svg>
           </div>
 
-          {/* Active Sthāna Analytical Detail Card */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <div>
-                <h3 className="font-deva-mula text-2xl font-bold text-[#111827]">
-                  {activeSthana.sthanaSa}
-                </h3>
-                <p className="text-xs font-semibold text-[#475569]">
-                  {medium === 'hi' ? activeSthana.sthanaHi : activeSthana.sthanaIast}
+          {/* Animated Active Sthāna Analytical Detail Card */}
+          <motion.div
+            key={activeSthana.id}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F5F3FF]/65 to-white p-5 space-y-4 shadow-2xs"
+          >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DDD6FE] pb-3">
+                <div>
+                  <h3 className="font-deva-mula text-2xl font-bold text-[#0F172A]">
+                    {activeSthana.sthanaSa}
+                  </h3>
+                  <p className="text-xs font-bold text-[#6D28D9]">
+                    {medium === 'hi' ? activeSthana.sthanaHi : activeSthana.sthanaIast}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-[#DBEAFE] border border-[#93C5FD] px-2.5 py-1 text-xs font-extrabold text-[#1D4ED8]">
+                  {activeSthana.abhyantara}
+                </span>
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#FED7AA] px-4 py-3 shadow-2xs">
+                <p className="text-[11px] font-extrabold text-[#0F766E]">
+                  {medium === 'hi' ? 'पाणिनीय शिक्षा सूत्रम्' : 'Pāṇinīya Śikṣā Sūtra'}
+                </p>
+                <p className="mt-0.5 font-deva-mula text-xl font-bold text-[#EA580C]">
+                  {activeSthana.sutraSa}
                 </p>
               </div>
-              <span className="rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 text-xs font-bold text-[#1D4ED8]">
-                {activeSthana.abhyantara}
-              </span>
-            </div>
 
-            <div className="rounded-xl bg-white border border-[#E2E8F0] px-4 py-3">
-              <p className="text-[11px] font-bold text-[#0F766E]">
-                {medium === 'hi' ? 'पाणिनीय शिक्षा सूत्रम्' : 'Pāṇinīya Śikṣā Sūtra'}
-              </p>
-              <p className="mt-0.5 font-deva-mula text-xl font-bold text-[#EA580C]">
-                {activeSthana.sutraSa}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold text-[#475569]">
-                {medium === 'hi' ? 'इस स्थान के वर्णाः' : 'Articulated Phonemes'}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {activeSthana.phonemes.map((ph) => (
-                  <span
-                    key={ph}
-                    className="rounded-xl bg-white border border-[#CBD5E1] border-b-2 px-3 py-1.5 font-deva-mula text-xl font-bold text-[#111827]"
-                  >
-                    {ph}
-                  </span>
-                ))}
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold text-[#475569]">
+                  {medium === 'hi' ? 'इस स्थान के वर्णाः' : 'Articulated Phonemes'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {activeSthana.phonemes.map((ph, idx) => (
+                    <motion.span
+                      key={ph}
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ ...SPRING_BOUNCY, delay: Math.min(idx * 0.025, 0.2) }}
+                      whileHover={{ y: -2, scale: 1.06 }}
+                      className="rounded-xl bg-white border border-[#C4B5FD] border-b-2 border-b-[#7C3AED] px-3 py-1.5 font-deva-mula text-xl font-bold text-[#0F172A] shadow-2xs"
+                    >
+                      {ph}
+                    </motion.span>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <p
-              className={`text-sm leading-relaxed text-[#475569] ${
-                medium === 'hi' ? 'font-deva-tika' : 'font-ui'
-              }`}
-            >
-              {medium === 'hi' ? activeSthana.bahyaNoteHi : activeSthana.bahyaNoteEn}
-            </p>
-          </div>
+              <p
+                className={`text-sm leading-relaxed text-[#475569] ${
+                  medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+                }`}
+              >
+                {medium === 'hi' ? activeSthana.bahyaNoteHi : activeSthana.bahyaNoteEn}
+              </p>
+          </motion.div>
         </div>
       </div>
 
@@ -264,8 +301,8 @@ export const SikshaLipiStudio: React.FC = () => {
 
       {/* Phonetic Devanāgarī IME + Hindi-Interference Phonetic Diagnostic Tester */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
-        <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-extrabold text-[#111827] border-b border-[#E2E8F0] pb-2.5">
+        <div className="rounded-2xl bg-white border border-[#BFDBFE] border-b-2 border-b-[#93C5FD] p-5 sm:p-6 space-y-4 shadow-xs">
+          <h2 className="text-sm font-extrabold text-[#1D4ED8] border-b border-[#E2E8F0] pb-2.5">
             {t.vyakarana.lekhanaImeTitle}
           </h2>
           <textarea
@@ -273,17 +310,17 @@ export const SikshaLipiStudio: React.FC = () => {
             rows={3}
             value={imeRaw}
             onChange={(e) => setImeRaw(e.target.value)}
-            className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5 font-code text-sm text-[#111827] focus:border-[#EA580C] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#CBD5E1] bg-[#EFF6FF]/40 p-3.5 font-code text-sm text-[#0F172A] focus:border-[#2563EB] focus:bg-white focus:outline-none"
           />
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
-            <p className="font-deva-mula text-2xl text-[#111827]">{imeDeva}</p>
+          <div className="rounded-xl border border-[#BFDBFE] bg-gradient-to-br from-[#F8FAFC] to-[#EFF6FF] p-4 space-y-1.5">
+            <p className="font-deva-mula text-2xl text-[#0F172A]">{imeDeva}</p>
             <p className="text-xs italic text-[#475569]">IAST: {imeIast}</p>
-            <p className="font-code text-xs font-semibold text-[#1D4ED8]">SLP1: {imeSlp1}</p>
+            <p className="font-code text-xs font-extrabold text-[#2563EB]">SLP1: {imeSlp1}</p>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-extrabold text-[#111827] border-b border-[#E2E8F0] pb-2.5">
+        <div className="rounded-2xl bg-white border border-[#FED7AA] border-b-2 border-b-[#FDBA74] p-5 sm:p-6 space-y-4 shadow-xs">
+          <h2 className="text-sm font-extrabold text-[#C2410C] border-b border-[#E2E8F0] pb-2.5">
             {t.vyakarana.hindiInterferenceTitle}
           </h2>
           <div className="flex flex-wrap gap-1.5">
@@ -294,17 +331,20 @@ export const SikshaLipiStudio: React.FC = () => {
               { label: 'व/ब (वनम् → बनम्)', target: 'वनम्', typed: 'बनम्' },
               { label: 'Halanta (रामम् → रामम)', target: 'रामम्', typed: 'रामम' },
             ].map((caseItem) => (
-              <button
+              <motion.button
                 key={caseItem.label}
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={SPRING_SNAPPY}
                 onClick={() => {
                   setHiTarget(caseItem.target);
                   setHiTyped(caseItem.typed);
                 }}
-                className="rounded-xl border border-[#CBD5E1] border-b-2 bg-white px-2.5 py-1 text-xs font-semibold text-[#111827] hover:bg-[#F8FAFC] active:translate-y-0.5 transition-all"
+                className="rounded-xl border border-[#FDBA74] border-b-2 bg-[#FFF7ED] px-2.5 py-1 text-xs font-bold text-[#9A3412] hover:bg-[#FFEDD5]"
               >
                 {caseItem.label}
-              </button>
+              </motion.button>
             ))}
           </div>
 
@@ -318,7 +358,7 @@ export const SikshaLipiStudio: React.FC = () => {
                 type="text"
                 value={hiTarget}
                 onChange={(e) => setHiTarget(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 font-deva-mula text-xl text-[#111827]"
+                className="mt-1 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 font-deva-mula text-xl text-[#0F172A]"
               />
             </div>
             <div>
@@ -330,7 +370,7 @@ export const SikshaLipiStudio: React.FC = () => {
                 type="text"
                 value={hiTyped}
                 onChange={(e) => setHiTyped(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 font-deva-mula text-xl text-[#111827]"
+                className="mt-1 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 font-deva-mula text-xl text-[#0F172A]"
               />
             </div>
           </div>
@@ -342,8 +382,8 @@ export const SikshaLipiStudio: React.FC = () => {
                 key={idx}
                 className={`rounded-xl border p-4 flex items-start gap-3 ${
                   exact
-                    ? 'border-[#A7F3D0] bg-[#ECFDF5]'
-                    : 'border-[#FECACA] bg-[#FEF2F2]'
+                    ? 'border-[#6EE7B7] bg-[#ECFDF5]'
+                    : 'border-[#FCA5A5] bg-[#FEF2F2]'
                 }`}
               >
                 {exact ? (
@@ -352,7 +392,7 @@ export const SikshaLipiStudio: React.FC = () => {
                   <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
                 )}
                 <div className="space-y-1">
-                  <p className="font-code text-xs font-bold text-[#1D4ED8]">
+                  <p className="font-code text-xs font-extrabold text-[#1D4ED8]">
                     {d.code} · {d.sutraId}
                   </p>
                   <p

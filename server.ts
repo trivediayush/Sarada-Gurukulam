@@ -9,6 +9,7 @@ import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { applySandhi, splitSandhi } from './src/engine/vyakarana.ts';
 import { computePratyahara } from './src/engine/shiksha.ts';
 import { scanChandas } from './src/engine/kavyaAnalyzer.ts';
+import { isWeekStrictlyUnlocked } from './src/engine/examEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,13 +137,38 @@ async function startServer() {
         return;
       }
 
+      if (weekNumber > 1) {
+        const existingWeeks = await repositories.progress.getAllWeekProgress(uid);
+        const progressMap: Record<number, { kanthasthaSealed: boolean; masteryPercent: number }> =
+          {};
+        for (const row of existingWeeks) {
+          progressMap[row.weekNumber] = {
+            kanthasthaSealed: row.kanthasthaSealed,
+            masteryPercent: row.masteryPercent,
+          };
+        }
+        if (!isWeekStrictlyUnlocked(weekNumber, progressMap)) {
+          res.status(403).json({
+            error: `Week ${weekNumber} is strictly locked until Week ${weekNumber - 1} is sealed at 100% Kaṇṭhastha.`,
+          });
+          return;
+        }
+      }
+
+      const rawMastery = Number(req.body?.masteryPercent);
+      const masteryPercent = Number.isFinite(rawMastery)
+        ? Math.max(0, Math.min(100, Math.round(rawMastery)))
+        : 0;
+
       const saved = await repositories.progress.upsertWeekProgress(uid, {
         weekNumber,
-        masteryPercent: Math.max(0, Math.min(100, Number(req.body?.masteryPercent) || 0)),
+        masteryPercent,
         completedDrills: Array.isArray(req.body?.completedDrills)
-          ? req.body.completedDrills.filter((x: unknown) => typeof x === 'string')
+          ? req.body.completedDrills
+              .filter((x: unknown) => typeof x === 'string' && x.length <= 128)
+              .slice(0, 64)
           : [],
-        kanthasthaSealed: Boolean(req.body?.kanthasthaSealed),
+        kanthasthaSealed: Boolean(req.body?.kanthasthaSealed) && masteryPercent >= 100,
         guidebookRead: Boolean(req.body?.guidebookRead),
         lastStudiedAt: new Date().toISOString(),
       });
@@ -206,21 +232,31 @@ async function startServer() {
         req.body?.deckType === 'subhashita'
           ? req.body.deckType
           : 'sutra';
-      if (!cardKey) {
-        res.status(400).json({ error: 'cardKey is required.' });
+      if (!cardKey || cardKey.length > 160) {
+        res.status(400).json({ error: 'Valid cardKey is required.' });
         return;
       }
+
+      const clampNum = (val: unknown, fallback: number, min: number, max: number) => {
+        const n = Number(val);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+      };
+      const rawDueAt = typeof req.body?.dueAt === 'string' ? req.body.dueAt : '';
+      const dueAt =
+        rawDueAt && Number.isFinite(Date.parse(rawDueAt))
+          ? new Date(rawDueAt).toISOString()
+          : new Date().toISOString();
 
       const saved = await repositories.srs.upsertCard(uid, {
         cardKey,
         deckType,
-        stability: Number(req.body?.stability) || 1,
-        difficulty: Number(req.body?.difficulty) || 5,
-        reps: Number(req.body?.reps) || 0,
-        lapses: Number(req.body?.lapses) || 0,
-        intervalDays: Number(req.body?.intervalDays) || 1,
-        lastRating: Number(req.body?.lastRating) || 3,
-        dueAt: typeof req.body?.dueAt === 'string' ? req.body.dueAt : new Date().toISOString(),
+        stability: clampNum(req.body?.stability, 1, 0.1, 36500),
+        difficulty: clampNum(req.body?.difficulty, 5, 1, 10),
+        reps: Math.round(clampNum(req.body?.reps, 0, 0, 100000)),
+        lapses: Math.round(clampNum(req.body?.lapses, 0, 0, 100000)),
+        intervalDays: Math.round(clampNum(req.body?.intervalDays, 1, 0, 36500)),
+        lastRating: Math.round(clampNum(req.body?.lastRating, 3, 1, 4)),
+        dueAt,
       });
       res.json({ card: saved });
     } catch (error) {

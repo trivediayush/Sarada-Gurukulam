@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, RotateCcw, Volume2 } from 'lucide-react';
 import { KAVYA_EXERCISES } from '../data/sutrasAndKavya';
 import { useMedium } from '../context/MediumContext';
 import { scanChandas, validateAnvaya } from '../engine/kavyaAnalyzer';
 import { playMeteredChant } from '../utils/audioChant';
 import { MandalaMetreIcon } from './YantraIcons';
+import { SPRING_BOUNCY, SPRING_SNAPPY } from '../utils/motionPresets';
 
 export const KavyaChandasStudio: React.FC = () => {
   const { medium, showIast, t } = useMedium();
@@ -40,16 +42,16 @@ export const KavyaChandasStudio: React.FC = () => {
 
   return (
     <section className="space-y-6">
-      {/* Midnight Navy Stage Banner */}
-      <header className="rounded-2xl bg-[#1E293B] border-b-4 border-[#0F172A] p-5 sm:p-6 text-white">
-        <p className="font-deva-mula text-sm text-[#38BDF8]">
+      {/* Vivid Lotus Rose-to-Magenta-Violet Stage Banner */}
+      <header className="rounded-2xl bg-gradient-to-r from-[#E11D48] via-[#DB2777] to-[#7C3AED] banner-yantra-pattern border-b-4 border-[#9F1239] p-5 sm:p-6 text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#FCE7F3]">
           काव्यशास्त्रम् · छन्दःपरीक्षणं श्लोकान्वयश्च
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance]">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
           {t.kavya.heading}
         </h1>
         <p
-          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/80 ${
+          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/90 ${
             medium === 'hi' ? 'font-deva-tika' : 'font-ui'
           }`}
         >
@@ -57,382 +59,439 @@ export const KavyaChandasStudio: React.FC = () => {
         </p>
       </header>
 
-      {/* Mode Switcher + Verse Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-2 border border-[#E2E8F0]">
+      {/* Spring Mode Switcher + Verse Presets */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-2 border border-[#FECDD3] shadow-2xs">
         <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setMode('chandas')}
-            aria-pressed={mode === 'chandas'}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
-              mode === 'chandas'
-                ? 'bg-[#EA580C] text-white'
-                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#111827]'
-            }`}
-          >
-            {t.kavya.tabChandas}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('anvaya')}
-            aria-pressed={mode === 'anvaya'}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
-              mode === 'anvaya'
-                ? 'bg-[#EA580C] text-white'
-                : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#111827]'
-            }`}
-          >
-            {t.kavya.tabAnvaya}
-          </button>
+          {(
+            [
+              ['chandas', t.kavya.tabChandas],
+              ['anvaya', t.kavya.tabAnvaya],
+            ] as const
+          ).map(([id, label]) => {
+            const active = mode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMode(id)}
+                aria-pressed={active}
+                className={`relative rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                  active ? 'text-white' : 'text-[#475569] hover:bg-[#FFF1F2] hover:text-[#BE123C]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="kavya-mode-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#DB2777] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
           {KAVYA_EXERCISES.map((ex) => {
             const active = selectedVerse.id === ex.id;
             return (
-              <button
+              <motion.button
                 key={ex.id}
                 type="button"
+                whileTap={{ scale: 0.95 }}
                 onClick={() => handleSelectVerse(ex.id)}
                 className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   active
-                    ? 'border-[#0F766E] bg-[#0F766E] text-white'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#111827]'
+                    ? 'border-[#7C3AED] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-2xs'
+                    : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#DDD6FE] hover:text-[#6D28D9]'
                 }`}
               >
                 {medium === 'hi' ? ex.sourceHi : ex.sourceEn}
-              </button>
+              </motion.button>
             );
           })}
         </div>
       </div>
 
       {mode === 'chandas' ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr] items-start">
-          {/* Left Verse Input & Lakṣaṇa */}
-          <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-5">
-            <div className="space-y-1.5">
-              <label htmlFor="chandas-verse-input" className="block text-xs font-bold text-[#475569]">
-                {t.kavya.verseInputLabel}
-              </label>
-              <textarea
-                id="chandas-verse-input"
-                rows={4}
-                value={verseText}
-                onChange={(e) => setVerseText(e.target.value)}
-                className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 font-deva-mula text-xl text-[#111827] focus:border-[#EA580C] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1D4ED8]">
-                  <MandalaMetreIcon className="w-4 h-4" />
-                  {t.kavya.meterIdentified}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstPadaWeights = scan.padas[0]?.map((s) => s.weight) ?? [];
-                    playMeteredChant(firstPadaWeights);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] border-b-2 border-[#115E59] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0D655E] active:translate-y-0.5 transition-all"
+        <motion.div
+          key="mode-chandas"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr] items-start"
+        >
+            {/* Left Verse Input & Lakṣaṇa */}
+            <div className="rounded-2xl bg-white border border-[#FECDD3] border-b-2 border-b-[#FDA4AF] p-5 sm:p-6 space-y-5 shadow-xs">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="chandas-verse-input"
+                  className="block text-xs font-extrabold text-[#BE123C]"
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>{medium === 'hi' ? 'छन्द-लय सुनें' : 'Chant Meter'}</span>
-                </button>
+                  {t.kavya.verseInputLabel}
+                </label>
+                <textarea
+                  id="chandas-verse-input"
+                  rows={4}
+                  value={verseText}
+                  onChange={(e) => setVerseText(e.target.value)}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#FFF1F2]/35 p-4 font-deva-mula text-xl text-[#0F172A] focus:border-[#E11D48] focus:bg-white focus:outline-none"
+                />
               </div>
-              <p className="text-xl font-extrabold text-[#111827]">
-                {medium === 'hi' ? scan.identifiedMeterHi : scan.identifiedMeter}
-              </p>
-              <p className="font-deva-mula text-base font-bold text-[#EA580C]">
-                {scan.lakshanaSutra}
-              </p>
-              <p
-                className={`text-xs text-[#475569] ${
-                  medium === 'hi' ? 'font-deva-tika' : 'font-ui'
-                }`}
-              >
-                {medium === 'hi' ? scan.yatiNoteHi : scan.yatiNoteEn}
-              </p>
-            </div>
 
-            {scan.ganas.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-[#475569]">{t.kavya.ganasLabel}</p>
-                <div className="flex flex-wrap gap-2">
-                  {scan.ganas.map((g, i) => (
-                    <div
-                      key={i}
-                      className="rounded-xl border border-[#BFDBFE] bg-[#F8FAFC] px-3 py-1.5 text-center"
-                    >
-                      <div className="font-deva-mula text-base font-bold text-[#1D4ED8]">
-                        {g.nameSa} ({g.code})
-                      </div>
-                      <div className="font-code text-xs font-bold text-[#111827]">{g.pattern}</div>
-                    </div>
-                  ))}
+              <div className="rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#F5F3FF] via-[#EFF6FF] to-[#FFF1F2]/60 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#6D28D9]">
+                    <MandalaMetreIcon className="w-4 h-4" />
+                    {t.kavya.meterIdentified}
+                  </span>
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.04, y: -1 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={SPRING_SNAPPY}
+                    onClick={() => {
+                      const firstPadaWeights = scan.padas[0]?.map((s) => s.weight) ?? [];
+                      playMeteredChant(firstPadaWeights);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0284C7] border-b-2 border-[#115E59] px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:brightness-105"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{medium === 'hi' ? 'छन्द-लय सुनें' : 'Chant Meter'}</span>
+                  </motion.button>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right Pāda-by-Pāda Laghu / Guru Scansion Plate */}
-          <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <h2 className="text-xs font-extrabold text-[#1D4ED8]">{t.kavya.syllableBreakdown}</h2>
-              <span className="font-code text-xs font-semibold text-[#475569]">
-                U = Laghu (1 mātrā) · — = Guru (2 mātrās)
-              </span>
-            </div>
-
-            <div className="space-y-5">
-              {scan.padas.map((pada, pIdx) => {
-                const isHalfAnustup = pada.length === 16;
-                const lineLabel = isHalfAnustup
-                  ? medium === 'hi'
-                    ? `अर्धश्लोक ${pIdx + 1} (पाद ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
-                    : `Ardha-Śloka ${pIdx + 1} (Pādas ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
-                  : `${medium === 'hi' ? 'पाद' : 'Pāda'} ${pIdx + 1}`;
-
-                return (
-                  <div key={pIdx} className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
-                      <span className="font-code font-bold tabular-nums">
-                        {lineLabel} · {pada.length}{' '}
-                        {medium === 'hi' ? 'अक्षराणि' : 'syllables'}
-                      </span>
-                      <span className="font-code font-bold text-[#1D4ED8]">
-                        {pada.map((s) => s.symbol).join(' ')}
-                      </span>
-                    </div>
-                    <div
-                      className={
-                        isHalfAnustup
-                          ? 'grid grid-cols-4 sm:grid-cols-8 gap-1.5'
-                          : 'flex flex-wrap gap-1.5'
-                      }
-                    >
-                      {pada.map((syl, sIdx) => (
-                        <div
-                          key={sIdx}
-                          title={medium === 'hi' ? syl.reasonHi : syl.reasonEn}
-                          className={`rounded-xl border px-2 py-1.5 text-center min-w-[42px] ${
-                            syl.weight === 'G'
-                              ? 'border-[#1D4ED8]/40 bg-[#EFF6FF]'
-                              : 'border-[#E2E8F0] bg-[#F8FAFC]'
-                          }`}
-                        >
-                          <div className="font-code text-xs font-bold text-[#1D4ED8]">
-                            {syl.symbol}
-                          </div>
-                          <div className="font-deva-mula text-lg font-bold text-[#111827]">
-                            {syl.syllableDeva}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* ŚLOKĀNVAYA TAP-TO-ASSEMBLE RECONSTRUCTION WORKBENCH */
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr] items-start">
-          <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-6">
-            <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-1.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-code text-xs font-bold text-[#0F766E]">
-                  {selectedVerse.sourceSa}
-                </span>
-                <span className="font-code text-xs font-bold text-[#1D4ED8]">
-                  {selectedVerse.meterName}
-                </span>
-              </div>
-              <p className="font-deva-mula text-2xl font-bold whitespace-pre-line text-[#111827]">
-                {selectedVerse.shlokaDeva}
-              </p>
-              {showIast && (
-                <p className="text-xs italic whitespace-pre-line text-[#475569]">
-                  {selectedVerse.shlokaIast}
+                <p className="text-xl font-extrabold text-[#0F172A]">
+                  {medium === 'hi' ? scan.identifiedMeterHi : scan.identifiedMeter}
                 </p>
+                <p className="font-deva-mula text-base font-bold text-[#E11D48]">
+                  {scan.lakshanaSutra}
+                </p>
+                <p
+                  className={`text-xs text-[#475569] ${
+                    medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+                  }`}
+                >
+                  {medium === 'hi' ? scan.yatiNoteHi : scan.yatiNoteEn}
+                </p>
+              </div>
+
+              {scan.ganas.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#475569]">{t.kavya.ganasLabel}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {scan.ganas.map((g, i) => (
+                      <motion.div
+                        key={i}
+                        whileHover={{ y: -2 }}
+                        transition={SPRING_SNAPPY}
+                        className="rounded-xl border border-[#DDD6FE] bg-gradient-to-b from-white to-[#F5F3FF] px-3 py-1.5 text-center shadow-2xs"
+                      >
+                        <div className="font-deva-mula text-base font-bold text-[#6D28D9]">
+                          {g.nameSa} ({g.code})
+                        </div>
+                        <div className="font-code text-xs font-extrabold text-[#0F172A]">
+                          {g.pattern}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 
-            <p
-              className={`text-sm font-medium text-[#475569] ${
-                medium === 'hi' ? 'font-deva-tika' : 'font-ui'
-              }`}
-            >
-              {t.kavya.anvayaInstruction}
-            </p>
-
-            {/* Constructed Prose Order Tray */}
-            <div className="space-y-2">
-              <p className="text-xs font-extrabold text-[#1D4ED8]">{t.kavya.proseOrderTray}</p>
-              <div className="min-h-[76px] rounded-2xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 flex flex-wrap gap-2 items-center">
-                {chosenIndices.length === 0 ? (
-                  <span className="text-xs text-[#64748B]">
-                    {medium === 'hi'
-                      ? 'नीचे दिए गए पदच्छेद शब्दों पर क्रमशः क्लिक करें…'
-                      : 'Tap word tiles from the Padaccheda bank below in prose order…'}
-                  </span>
-                ) : (
-                  chosenIndices.map((origIdx, pos) => {
-                    const tok = selectedVerse.anvayaOrder[origIdx];
-                    return (
-                      <button
-                        key={`${origIdx}-${pos}`}
-                        type="button"
-                        onClick={() => {
-                          setChosenIndices((prev) => prev.filter((_, i) => i !== pos));
-                          setAnvayaChecked(false);
-                        }}
-                        className="rounded-xl border border-[#1D4ED8] border-b-2 bg-[#EFF6FF] px-3.5 py-2 text-left active:translate-y-0.5 transition-all"
-                      >
-                        <div className="font-deva-mula text-lg font-bold text-[#111827]">
-                          {tok.wordDeva}
-                        </div>
-                        <div className="font-code text-[10px] font-bold text-[#1D4ED8]">
-                          {tok.roleTag}
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
+            {/* Right Pāda-by-Pāda Laghu (Teal-Emerald) / Guru (Royal Sapphire) Scansion Plate */}
+            <div className="rounded-2xl bg-white border border-[#C7D2FE] border-b-2 border-b-[#94A3B8] p-5 sm:p-6 space-y-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                <h2 className="text-xs font-extrabold text-[#6D28D9]">{t.kavya.syllableBreakdown}</h2>
+                <div className="flex items-center gap-3 font-code text-xs font-bold">
+                  <span className="text-[#0D9488]">U = Laghu (1)</span>
+                  <span className="text-[#2563EB]">— = Guru (2)</span>
+                </div>
               </div>
-            </div>
 
-            {/* Tactile Padaccheda Word Tile Bank */}
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-[#475569]">{t.kavya.padacchedaBank}</p>
-              <div className="flex flex-wrap gap-2.5">
-                {shuffledBank.map(({ tok, origIdx }) => {
-                  const used = chosenIndices.includes(origIdx);
+              <div className="space-y-5">
+                {scan.padas.map((pada, pIdx) => {
+                  const isHalfAnustup = pada.length === 16;
+                  const lineLabel = isHalfAnustup
+                    ? medium === 'hi'
+                      ? `अर्धश्लोक ${pIdx + 1} (पाद ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
+                      : `Ardha-Śloka ${pIdx + 1} (Pādas ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
+                    : `${medium === 'hi' ? 'पाद' : 'Pāda'} ${pIdx + 1}`;
+
                   return (
-                    <button
-                      key={origIdx}
-                      type="button"
-                      disabled={used}
-                      onClick={() => {
-                        setChosenIndices((prev) => [...prev, origIdx]);
-                        setAnvayaChecked(false);
-                      }}
-                      className={`rounded-xl border border-b-2 px-4 py-2.5 text-left transition-all ${
-                        used
-                          ? 'border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8] opacity-55'
-                          : 'border-slate-300 bg-white text-[#111827] shadow-2xs hover:bg-slate-50 active:translate-y-0.5'
-                      }`}
-                    >
-                      <div className="font-deva-mula text-lg font-bold">{tok.wordDeva}</div>
-                      <div className="text-[11px] text-[#475569]">
-                        {medium === 'hi' ? tok.meaningHi : tok.meaningEn}
+                    <div key={pIdx} className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
+                        <span className="font-code font-bold tabular-nums">
+                          {lineLabel} · {pada.length}{' '}
+                          {medium === 'hi' ? 'अक्षराणि' : 'syllables'}
+                        </span>
+                        <span className="font-code font-extrabold text-[#6D28D9]">
+                          {pada.map((s) => s.symbol).join(' ')}
+                        </span>
                       </div>
-                    </button>
+                      <div
+                        className={
+                          isHalfAnustup
+                            ? 'grid grid-cols-4 sm:grid-cols-8 gap-1.5'
+                            : 'flex flex-wrap gap-1.5'
+                        }
+                      >
+                        {pada.map((syl, sIdx) => (
+                          <motion.div
+                            key={sIdx}
+                            whileHover={{ y: -3, scale: 1.05 }}
+                            transition={SPRING_SNAPPY}
+                            title={medium === 'hi' ? syl.reasonHi : syl.reasonEn}
+                            className={`rounded-xl border border-b-2 px-2 py-1.5 text-center min-w-[42px] ${
+                              syl.weight === 'G'
+                                ? 'border-[#93C5FD] border-b-[#2563EB] bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE]/70'
+                                : 'border-[#99F6E4] border-b-[#0D9488] bg-gradient-to-b from-[#F0FDFA] to-[#CCFBF1]/60'
+                            }`}
+                          >
+                            <div
+                              className={`font-code text-xs font-extrabold ${
+                                syl.weight === 'G' ? 'text-[#1D4ED8]' : 'text-[#0F766E]'
+                              }`}
+                            >
+                              {syl.symbol}
+                            </div>
+                            <div className="font-deva-mula text-lg font-bold text-[#0F172A]">
+                              {syl.syllableDeva}
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
             </div>
+          </motion.div>
+        ) : (
+          /* ŚLOKĀNVAYA TAP-TO-ASSEMBLE RECONSTRUCTION WORKBENCH */
+          <motion.div
+            key="mode-anvaya"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr] items-start"
+          >
+            <div className="rounded-2xl bg-white border border-[#FECDD3] border-b-2 border-b-[#FDA4AF] p-5 sm:p-6 space-y-6 shadow-xs">
+              <div className="rounded-2xl bg-gradient-to-br from-[#FFF1F2]/70 via-[#F8FAFC] to-[#EEF2FF]/70 border border-[#FECDD3] p-4 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-code text-xs font-extrabold text-[#BE123C]">
+                    {selectedVerse.sourceSa}
+                  </span>
+                  <span className="font-code text-xs font-extrabold text-[#6D28D9]">
+                    {selectedVerse.meterName}
+                  </span>
+                </div>
+                <p className="font-deva-mula text-2xl font-bold whitespace-pre-line text-[#0F172A]">
+                  {selectedVerse.shlokaDeva}
+                </p>
+                {showIast && (
+                  <p className="text-xs italic whitespace-pre-line text-[#475569]">
+                    {selectedVerse.shlokaIast}
+                  </p>
+                )}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => setAnvayaChecked(true)}
-                className="rounded-xl bg-[#EA580C] border-b-4 border-[#9A3412] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#C2410C] active:translate-y-0.5 transition-all"
-              >
-                {t.kavya.anvayaCheck}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChosenIndices([]);
-                  setAnvayaChecked(false);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs font-bold text-[#475569] hover:text-[#111827]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t.kavya.anvayaReset}</span>
-              </button>
-            </div>
-
-            {anvayaRes && (
-              <div
-                role="status"
-                className={`rounded-xl border p-4 flex items-start gap-3 ${
-                  anvayaRes.valid
-                    ? 'border-[#A7F3D0] bg-[#ECFDF5]'
-                    : 'border-[#FECACA] bg-[#FEF2F2]'
+              <p
+                className={`text-sm font-medium text-[#475569] ${
+                  medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                 }`}
               >
-                {anvayaRes.valid ? (
-                  <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-1">
-                  <p
-                    className={`text-xs font-extrabold ${
-                      anvayaRes.valid ? 'text-[#059669]' : 'text-[#DC2626]'
-                    }`}
-                  >
-                    {anvayaRes.valid ? t.desk.verifiedLabel : t.desk.diagnosticLabel} (
-                    {anvayaRes.matchedPositions}/{anvayaRes.totalPositions})
-                  </p>
-                  <p
-                    className={`text-sm font-medium ${
-                      anvayaRes.valid ? 'text-[#065F46]' : 'text-[#991B1B]'
-                    } ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}
-                  >
-                    {medium === 'hi' ? anvayaRes.feedbackHi : anvayaRes.feedbackEn}
-                  </p>
+                {t.kavya.anvayaInstruction}
+              </p>
+
+              {/* Constructed Prose Order Tray */}
+              <div className="space-y-2">
+                <p className="text-xs font-extrabold text-[#2563EB]">{t.kavya.proseOrderTray}</p>
+                <div className="min-h-[82px] rounded-2xl border-2 border-dashed border-[#93C5FD] bg-[#EFF6FF]/45 p-3 flex flex-wrap gap-2 items-center">
+                  {chosenIndices.length === 0 ? (
+                    <span className="text-xs text-[#64748B]">
+                      {medium === 'hi'
+                        ? 'नीचे दिए गए पदच्छेद शब्दों पर क्रमशः क्लिक करें…'
+                        : 'Tap word tiles from the Padaccheda bank below in prose order…'}
+                    </span>
+                  ) : (
+                    <AnimatePresence>
+                      {chosenIndices.map((origIdx, pos) => {
+                        const tok = selectedVerse.anvayaOrder[origIdx];
+                        return (
+                          <motion.button
+                            key={`${origIdx}-${pos}`}
+                            layout
+                            initial={{ opacity: 0, scale: 0.85, y: 6 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.85 }}
+                            transition={SPRING_BOUNCY}
+                            whileHover={{ y: -2 }}
+                            whileTap={{ scale: 0.94 }}
+                            type="button"
+                            onClick={() => {
+                              setChosenIndices((prev) => prev.filter((_, i) => i !== pos));
+                              setAnvayaChecked(false);
+                            }}
+                            className="rounded-xl border border-[#2563EB] border-b-2 bg-gradient-to-b from-white to-[#DBEAFE] px-3.5 py-2 text-left shadow-xs"
+                          >
+                            <div className="font-deva-mula text-lg font-bold text-[#0F172A]">
+                              {tok.wordDeva}
+                            </div>
+                            <div className="font-code text-[10px] font-extrabold text-[#1D4ED8]">
+                              {tok.roleTag}
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </AnimatePresence>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Right Ṭīkā Analytical Card */}
-          <aside className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-5">
-            <h2 className="text-xs font-extrabold text-[#1D4ED8] border-b border-[#E2E8F0] pb-2">
-              {t.desk.tikaHeader}
-            </h2>
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-[#64748B]">
-                {medium === 'hi' ? 'पदच्छेदः' : 'Padaccheda'}
-              </p>
-              <p className="font-deva-mula text-lg font-bold text-[#111827]">
-                {selectedVerse.padacchedaDeva}
-              </p>
+              {/* Tactile Padaccheda Word Tile Bank */}
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#475569]">{t.kavya.padacchedaBank}</p>
+                <div className="flex flex-wrap gap-2.5">
+                  {shuffledBank.map(({ tok, origIdx }) => {
+                    const used = chosenIndices.includes(origIdx);
+                    return (
+                      <motion.button
+                        key={origIdx}
+                        type="button"
+                        disabled={used}
+                        whileHover={!used ? { y: -2, scale: 1.03 } : undefined}
+                        whileTap={!used ? { scale: 0.94 } : undefined}
+                        transition={SPRING_SNAPPY}
+                        onClick={() => {
+                          setChosenIndices((prev) => [...prev, origIdx]);
+                          setAnvayaChecked(false);
+                        }}
+                        className={`rounded-xl border border-b-2 px-4 py-2.5 text-left transition-colors ${
+                          used
+                            ? 'border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8] opacity-55'
+                            : 'border-[#FDA4AF] border-b-[#E11D48] bg-white text-[#0F172A] shadow-2xs hover:bg-[#FFF1F2]/60'
+                        }`}
+                      >
+                        <div className="font-deva-mula text-lg font-bold">{tok.wordDeva}</div>
+                        <div className="text-[11px] text-[#475569]">
+                          {medium === 'hi' ? tok.meaningHi : tok.meaningEn}
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.03, y: -1 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={() => setAnvayaChecked(true)}
+                  className="rounded-xl bg-gradient-to-r from-[#E11D48] to-[#DB2777] border-b-4 border-[#9F1239] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-105"
+                >
+                  {t.kavya.anvayaCheck}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => {
+                    setChosenIndices([]);
+                    setAnvayaChecked(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs font-bold text-[#475569] hover:text-[#0F172A]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t.kavya.anvayaReset}</span>
+                </motion.button>
+              </div>
+
+              <AnimatePresence>
+                {anvayaRes && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={SPRING_SNAPPY}
+                    role="status"
+                    className={`rounded-xl border p-4 flex items-start gap-3 ${
+                      anvayaRes.valid
+                        ? 'border-[#6EE7B7] bg-[#ECFDF5]'
+                        : 'border-[#FCA5A5] bg-[#FEF2F2]'
+                    }`}
+                  >
+                    {anvayaRes.valid ? (
+                      <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
+                    )}
+                    <div className="space-y-1">
+                      <p
+                        className={`text-xs font-extrabold ${
+                          anvayaRes.valid ? 'text-[#059669]' : 'text-[#DC2626]'
+                        }`}
+                      >
+                        {anvayaRes.valid ? t.desk.verifiedLabel : t.desk.diagnosticLabel} (
+                        {anvayaRes.matchedPositions}/{anvayaRes.totalPositions})
+                      </p>
+                      <p
+                        className={`text-sm font-medium ${
+                          anvayaRes.valid ? 'text-[#065F46]' : 'text-[#991B1B]'
+                        } ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}
+                      >
+                        {medium === 'hi' ? anvayaRes.feedbackHi : anvayaRes.feedbackEn}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-[#64748B]">
-                {medium === 'hi' ? 'अलङ्कारः' : 'Alaṅkāra (Poetic Figure)'}
-              </p>
-              <p
-                className={`text-sm font-semibold text-[#0F766E] ${
-                  medium === 'hi' ? 'font-deva-tika' : 'font-ui'
-                }`}
-              >
-                {medium === 'hi' ? selectedVerse.alankaraHi : selectedVerse.alankaraEn}
-              </p>
-            </div>
+            {/* Right Ṭīkā Analytical Card */}
+            <aside className="rounded-2xl bg-white border border-[#DDD6FE] border-b-2 border-b-[#C4B5FD] p-5 sm:p-6 space-y-5 shadow-xs">
+              <h2 className="text-xs font-extrabold text-[#6D28D9] border-b border-[#E2E8F0] pb-2">
+                {t.desk.tikaHeader}
+              </h2>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-[#64748B]">
+                  {medium === 'hi' ? 'पदच्छेदः' : 'Padaccheda'}
+                </p>
+                <p className="font-deva-mula text-lg font-bold text-[#0F172A]">
+                  {selectedVerse.padacchedaDeva}
+                </p>
+              </div>
 
-            <div className="space-y-1 border-t border-[#E2E8F0] pt-4">
-              <p className="text-xs font-bold text-[#64748B]">
-                {medium === 'hi' ? 'भावार्थः' : 'Scholarly Translation'}
-              </p>
-              <p
-                className={`text-sm leading-relaxed text-[#111827] ${
-                  medium === 'hi' ? 'font-deva-tika' : 'font-ui'
-                }`}
-              >
-                {medium === 'hi' ? selectedVerse.translationHi : selectedVerse.translationEn}
-              </p>
-            </div>
-          </aside>
-        </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-[#64748B]">
+                  {medium === 'hi' ? 'अलङ्कारः' : 'Alaṅkāra (Poetic Figure)'}
+                </p>
+                <p
+                  className={`text-sm font-bold text-[#BE123C] ${
+                    medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+                  }`}
+                >
+                  {medium === 'hi' ? selectedVerse.alankaraHi : selectedVerse.alankaraEn}
+                </p>
+              </div>
+
+              <div className="space-y-1 border-t border-[#E2E8F0] pt-4">
+                <p className="text-xs font-bold text-[#64748B]">
+                  {medium === 'hi' ? 'भावार्थः' : 'Scholarly Translation'}
+                </p>
+                <p
+                  className={`text-sm leading-relaxed text-[#0F172A] ${
+                    medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+                  }`}
+                >
+                  {medium === 'hi' ? selectedVerse.translationHi : selectedVerse.translationEn}
+                </p>
+              </div>
+            </aside>
+        </motion.div>
       )}
     </section>
   );
