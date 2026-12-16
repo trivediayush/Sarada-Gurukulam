@@ -43,15 +43,15 @@ export const KavyaChandasStudio: React.FC = () => {
   return (
     <section className="space-y-6">
       {/* Pāṭala Crimson-to-Royal-Plum Stage Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#BE123C] via-[#9D174D] to-[#6D28D9] banner-yantra-pattern border-b-4 border-[#881337] p-5 sm:p-6 text-white shadow-md">
-        <p className="font-deva-mula text-sm font-semibold text-[#FCE7F3]">
+      <header className="rounded-2xl bg-gradient-to-r from-[#BE123C] via-[#9D174D] to-[#6D28D9] banner-yantra-pattern border-b-4 border-[#881337] p-5 sm:p-6 sm:min-h-[140px] flex flex-col justify-center text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#FCE7F3] leading-5">
           काव्यशास्त्रम् · छन्दःपरीक्षणं श्लोकान्वयश्च
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs leading-tight">
           {t.kavya.heading}
         </h1>
         <p
-          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/90 ${
+          className={`mt-1 max-w-2xl text-xs sm:text-sm leading-snug sm:min-h-[2.5rem] text-white/90 ${
             medium === 'hi' ? 'font-deva-tika' : 'font-ui'
           }`}
         >
@@ -60,7 +60,7 @@ export const KavyaChandasStudio: React.FC = () => {
       </header>
 
       {/* Spring Mode Switcher + Verse Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-2 border border-[#FECDD3] shadow-2xs">
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-white p-2.5 border border-[#FECDD3] shadow-2xs">
         <div className="flex flex-wrap items-center gap-1">
           {(
             [
@@ -75,13 +75,14 @@ export const KavyaChandasStudio: React.FC = () => {
                 type="button"
                 onClick={() => setMode(id)}
                 aria-pressed={active}
-                className={`relative rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`relative inline-flex h-9 items-center rounded-xl px-4 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
                   active ? 'text-white' : 'text-[#475569] hover:bg-[#FFF1F2] hover:text-[#BE123C]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="kavya-mode-pill"
+                    layoutDependency={mode}
                     transition={SPRING_SNAPPY}
                     className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#DB2777] shadow-xs"
                   />
@@ -101,7 +102,7 @@ export const KavyaChandasStudio: React.FC = () => {
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => handleSelectVerse(ex.id)}
-                className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`inline-flex h-8 items-center rounded-xl border px-3 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
                   active
                     ? 'border-[#7C3AED] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-2xs'
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#DDD6FE] hover:text-[#6D28D9]'
@@ -186,7 +187,7 @@ export const KavyaChandasStudio: React.FC = () => {
                   {scan.lakshanaSutra}
                 </p>
                 <p
-                  className={`text-xs text-[#475569] ${
+                  className={`text-xs min-h-[2.25rem] leading-snug text-[#475569] ${
                     medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                   }`}
                 >

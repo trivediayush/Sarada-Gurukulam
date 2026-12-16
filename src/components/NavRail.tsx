@@ -151,7 +151,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
           setMobileOpen(false);
           onOpenGuide();
         }}
-        className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#14B8A6]/40 border-b-2 border-b-[#0D9488] bg-gradient-to-r from-[#F0FDFA] via-[#E0F2FE] to-[#F0FDFA] px-3 py-2 text-xs font-extrabold text-[#0F766E] hover:from-[#CCFBF1] hover:to-[#BAE6FD] shadow-2xs transition-colors whitespace-nowrap"
+        className="w-full h-10 flex items-center justify-center gap-2 rounded-xl border border-[#14B8A6]/40 border-b-2 border-b-[#0D9488] bg-gradient-to-r from-[#F0FDFA] via-[#E0F2FE] to-[#F0FDFA] px-3 text-xs font-extrabold text-[#0F766E] hover:from-[#CCFBF1] hover:to-[#BAE6FD] shadow-2xs transition-colors whitespace-nowrap"
       >
         <HelpCircle className="w-4 h-4 shrink-0 text-[#0D9488]" />
         <span
@@ -166,13 +166,13 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
       <MediumSwitchPill variant="rail" ariaLabel="Instruction medium switcher" />
 
       {/* [IAST] toggle + Guest/Account Session */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 min-h-[34px]">
         <motion.button
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={toggleIast}
           aria-pressed={showIast}
-          className={`rounded-lg border px-2.5 py-1.5 font-code text-[11px] font-bold transition-all whitespace-nowrap ${
+          className={`h-[34px] inline-flex items-center rounded-lg border px-2.5 font-code text-[11px] font-bold transition-all whitespace-nowrap ${
             showIast
               ? 'border-[#3B82F6]/40 bg-gradient-to-r from-[#EFF6FF] to-[#E0E7FF] text-[#1D4ED8] shadow-2xs'
               : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A]'
@@ -189,7 +189,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
             onClick={() => void signOutUser()}
             disabled={authBusy}
             title={user.email ?? 'Signed in'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-bold text-[#475569] hover:border-[#0D9488] hover:text-[#0F172A] transition-colors whitespace-nowrap"
+            className="h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-bold text-[#475569] hover:border-[#0D9488] hover:text-[#0F172A] transition-colors whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5 text-[#0D9488]" />
             <span>{medium === 'hi' ? 'निर्गम' : 'Sign out'}</span>
@@ -201,7 +201,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
             whileTap={{ scale: 0.96 }}
             onClick={() => void signInWithGoogle()}
             disabled={authBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDBA74] border-b-2 border-b-[#FB923C] bg-gradient-to-b from-white to-[#FFF7ED] px-2.5 py-1.5 text-xs font-bold text-[#9A3412] hover:to-[#FFEDD5] transition-colors whitespace-nowrap"
+            className="h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-[#FDBA74] border-b-2 border-b-[#FB923C] bg-gradient-to-b from-white to-[#FFF7ED] px-2.5 text-xs font-bold text-[#9A3412] hover:to-[#FFEDD5] transition-colors whitespace-nowrap"
           >
             <LogIn className="w-3.5 h-3.5 text-[#EA580C]" />
             <span>{medium === 'hi' ? 'प्रवेश' : 'Sign in'}</span>
@@ -209,7 +209,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
         )}
       </div>
 
-      <p className="text-[11px] font-medium text-[#64748B] truncate">
+      <p className="text-[11px] font-medium text-[#64748B] leading-4 h-4 truncate">
         {user
           ? `${medium === 'hi' ? 'सक्रिय खाता:' : 'Synced:'} ${user.displayName ?? user.email}`
           : medium === 'hi'
@@ -381,7 +381,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
                   transition={SPRING_SNAPPY}
                   onClick={() => handleSelect(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-[14px] font-bold transition-colors whitespace-nowrap ${
+                  className={`relative w-full h-11 flex items-center gap-3 rounded-xl px-2.5 text-[14px] font-bold transition-colors whitespace-nowrap ${
                     isActive ? item.activeText : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >

@@ -166,13 +166,13 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
     <section className="space-y-6">
       {/* Clean Top Stage Filter Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F172A] [text-wrap:balance]">
+        <div className="min-h-[54px] flex flex-col justify-center">
+          <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-[#0F172A] [text-wrap:balance]">
             {medium === 'hi'
               ? 'पञ्च-सोपान गुरुकुल-पाठ्यक्रमः'
               : '52-Week Gurukul Sopāna Path'}
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm font-medium text-[#475569]">
+          <p className="mt-0.5 text-xs sm:text-sm font-medium leading-snug text-[#475569]">
             {medium === 'hi'
               ? 'क्रमबद्ध कण्ठस्थ परीक्षा-प्रणाली · ५१२ प्रामाणिक प्रश्न · प्रत्येक सप्ताह १००% अनिवार्य'
               : 'Strict sequential Gurukul mastery · 512 exam questions · 100% pass unlocks next week'}
@@ -191,7 +191,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                 type="button"
                 onClick={() => setSelectedSopana(tab.num)}
                 aria-pressed={active}
-                className={`relative z-10 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`relative z-10 h-8 inline-flex items-center rounded-xl px-2.5 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
                   medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                 } ${active ? 'text-white' : 'text-[#475569] hover:text-[#0F172A]'}`}
               >
@@ -304,11 +304,11 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                 )}
                 {/* Vibrant Mineral-Pigment Stage Banner */}
                 <header
-                  className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-lg border-b-4 banner-yantra-pattern transition-transform duration-150 ease-out hover:-translate-y-0.5 ${palette.bannerGradient} ${palette.bannerBorder}`}
+                  className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 sm:h-[206px] flex items-center text-white shadow-lg border-b-4 banner-yantra-pattern transition-transform duration-150 ease-out hover:-translate-y-0.5 ${palette.bannerGradient} ${palette.bannerBorder}`}
                 >
-                  <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-white/90">
+                  <div className="relative z-10 w-full flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold leading-tight text-white/90">
                         <span>{ord.iast}</span>
                         <span aria-hidden="true">·</span>
                         <span>
@@ -325,15 +325,15 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                         </span>
                       </div>
 
-                      <h2 className="font-deva-mula text-xl sm:text-[23px] font-bold text-white leading-snug drop-shadow-2xs">
-                        {ord.sa} ·{' '}
+                      <h2 className="font-deva-mula text-xl sm:text-[23px] font-bold text-white leading-snug sm:min-h-[3.8rem] flex flex-wrap items-baseline gap-x-2 drop-shadow-2xs">
+                        <span>{ord.sa} ·</span>
                         <span className="font-ui text-base sm:text-lg font-extrabold">
                           {medium === 'hi' ? stage.titleHi : stage.titleEn}
                         </span>
                       </h2>
 
                       <p
-                        className={`max-w-2xl text-xs sm:text-sm text-white/90 leading-relaxed ${
+                        className={`max-w-2xl text-xs sm:text-sm text-white/90 leading-relaxed sm:min-h-[4.65rem] ${
                           medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                         }`}
                       >
@@ -345,7 +345,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                     <button
                       type="button"
                       onClick={() => handleWeekClick(guidebookWeek.weekNumber)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 border-b-2 px-4 py-2.5 text-xs font-extrabold text-white transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0.5 active:scale-[0.97] whitespace-nowrap shrink-0 shadow-sm ${
+                      className={`h-10 inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 border-b-2 px-4 text-xs font-extrabold text-white transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0.5 active:scale-[0.97] whitespace-nowrap shrink-0 shadow-sm ${
                         !isStageUnlocked ? 'bg-black/25 hover:bg-black/35' : palette.ctaBg
                       }`}
                     >
@@ -425,7 +425,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                               {/* Tactile 76px Stepping-Stone Medallion */}
                               <div className="relative flex flex-col items-center shrink-0">
                                 {isCurrent && (
-                                  <span className="animate-float-callout mb-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D9381E] via-[#EA580C] to-[#D97706] border-b-2 border-[#9A3412] px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FFFBEB] shadow-md shadow-[#EA580C]/25">
+                                  <span className="animate-float-callout mb-2 inline-flex h-6 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D9381E] via-[#EA580C] to-[#D97706] border-b-2 border-[#9A3412] px-3 text-[11px] font-extrabold leading-none tracking-wide text-[#FFFBEB] shadow-md shadow-[#EA580C]/25">
                                     <MangalaStarIcon className="w-3.5 h-3.5 text-[#FEF3C7]" />
                                     {medium === 'hi' ? 'आरम्भः · START' : 'START · आरम्भः'}
                                   </span>
@@ -516,7 +516,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                               <button
                                 type="button"
                                 onClick={() => handleWeekClick(week.weekNumber)}
-                                className={`w-[274px] sm:w-[308px] rounded-2xl border p-3.5 text-left transition-[transform,box-shadow,border-color] duration-150 ease-out active:scale-[0.985] ${
+                                className={`w-[274px] sm:w-[308px] min-h-[138px] sm:h-[144px] flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-[transform,box-shadow,border-color] duration-150 ease-out active:scale-[0.985] ${
                                   unlocked ? 'hover:-translate-y-0.5 hover:scale-[1.01]' : 'hover:-translate-y-0.5'
                                 } ${
                                   mastered
@@ -528,7 +528,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                                         : 'bg-white/85 border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] hover:border-[#94A3B8] cursor-not-allowed'
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                                <div className="flex items-center justify-between gap-2 text-[11px] font-bold leading-tight">
                                   <span
                                     className={`tabular-nums ${
                                       mastered
@@ -566,20 +566,26 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                                   ) : null}
                                 </div>
 
-                                <h3
-                                  className={`mt-1 font-deva-mula text-[17px] font-bold leading-snug ${
-                                    unlocked ? 'text-[#0F172A]' : 'text-[#475569]'
-                                  }`}
-                                >
-                                  {week.sanskritTitle}
-                                </h3>
-                                {showIast && (
-                                  <p className="text-[11px] italic text-[#64748B] truncate">
+                                <div className="mt-1">
+                                  <h3
+                                    className={`font-deva-mula text-[17px] font-bold leading-[1.35] line-clamp-2 ${
+                                      unlocked ? 'text-[#0F172A]' : 'text-[#475569]'
+                                    }`}
+                                  >
+                                    {week.sanskritTitle}
+                                  </h3>
+                                  <p
+                                    className={`text-[11px] italic text-[#64748B] truncate leading-4 h-4 ${
+                                      showIast ? 'opacity-100' : 'opacity-0 select-none'
+                                    }`}
+                                    aria-hidden={!showIast}
+                                  >
                                     {week.iastTitle}
                                   </p>
-                                )}
+                                </div>
+
                                 <p
-                                  className={`mt-0.5 text-xs font-medium text-[#475569] line-clamp-2 ${
+                                  className={`mt-1 text-xs font-medium leading-[1.35] text-[#475569] line-clamp-2 min-h-[2.1rem] ${
                                     medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                                   }`}
                                 >

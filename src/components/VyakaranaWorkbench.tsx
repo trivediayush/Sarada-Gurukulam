@@ -76,15 +76,15 @@ export const VyakaranaWorkbench: React.FC = () => {
   return (
     <section className="space-y-6">
       {/* Luminous Peacock Teal-to-Sky Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#0D9488] via-[#0F766E] to-[#0284C7] banner-yantra-pattern border-b-4 border-[#115E59] p-5 sm:p-6 text-white shadow-md">
-        <p className="font-deva-mula text-sm font-semibold text-[#CCFBF1]">
+      <header className="rounded-2xl bg-gradient-to-r from-[#0D9488] via-[#0F766E] to-[#0284C7] banner-yantra-pattern border-b-4 border-[#115E59] p-5 sm:p-6 sm:min-h-[152px] flex flex-col justify-center text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#CCFBF1] leading-5">
           व्याकरणशास्त्रम् · निश्चयात्मक-पाणिनीय-प्रक्रियायन्त्रम्
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs leading-tight">
           {t.vyakarana.heading}
         </h1>
         <p
-          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/90 ${
+          className={`mt-1 max-w-2xl text-xs sm:text-sm leading-snug sm:min-h-[2.75rem] text-white/90 ${
             medium === 'hi' ? 'font-deva-tika' : 'font-ui'
           }`}
         >
@@ -105,13 +105,14 @@ export const VyakaranaWorkbench: React.FC = () => {
               type="button"
               onClick={() => setLabTab(tab.id)}
               aria-pressed={active}
-              className={`relative rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`relative inline-flex h-9 items-center rounded-xl px-4 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
                 active ? 'text-white' : 'text-[#475569] hover:bg-[#F0FDFA] hover:text-[#0F766E]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="vyakarana-subtab-pill"
+                  layoutDependency={labTab}
                   transition={SPRING_SNAPPY}
                   className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0284C7] shadow-xs"
                 />

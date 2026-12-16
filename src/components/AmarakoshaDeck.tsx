@@ -93,15 +93,15 @@ export const AmarakoshaDeck: React.FC = () => {
   return (
     <section className="space-y-6">
       {/* Vivid Royal Sapphire-to-Cyan Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#0891B2] banner-yantra-pattern border-b-4 border-[#1E3A8A] p-5 sm:p-6 text-white shadow-md">
-        <p className="font-deva-mula text-sm font-semibold text-[#BAE6FD]">
+      <header className="rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#0891B2] banner-yantra-pattern border-b-4 border-[#1E3A8A] p-5 sm:p-6 sm:min-h-[140px] flex flex-col justify-center text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#BAE6FD] leading-5">
           नामलिङ्गानुशासनम् · अमरकोश-पर्यायवाचीकोशः
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs leading-tight">
           {t.amarakosha.heading}
         </h1>
         <p
-          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/90 ${
+          className={`mt-1 max-w-2xl text-xs sm:text-sm leading-snug sm:min-h-[2.5rem] text-white/90 ${
             medium === 'hi' ? 'font-deva-tika' : 'font-ui'
           }`}
         >
@@ -118,7 +118,7 @@ export const AmarakoshaDeck: React.FC = () => {
           type="button"
           onClick={() => setSelectedVarga('ALL')}
           aria-pressed={selectedVarga === 'ALL'}
-          className={`relative rounded-xl px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+          className={`relative inline-flex h-8 items-center rounded-xl px-3 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
             selectedVarga === 'ALL'
               ? 'text-white'
               : 'text-[#475569] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]'
@@ -127,6 +127,7 @@ export const AmarakoshaDeck: React.FC = () => {
           {selectedVarga === 'ALL' && (
             <motion.span
               layoutId="amarakosha-varga-pill"
+              layoutDependency={selectedVarga}
               transition={SPRING_SNAPPY}
               className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0891B2] shadow-xs"
             />
@@ -144,13 +145,14 @@ export const AmarakoshaDeck: React.FC = () => {
               type="button"
               onClick={() => setSelectedVarga(v)}
               aria-pressed={active}
-              className={`relative rounded-xl px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`relative inline-flex h-8 items-center rounded-xl px-3 text-xs font-bold leading-none transition-colors whitespace-nowrap ${
                 active ? 'text-white' : 'text-[#475569] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="amarakosha-varga-pill"
+                  layoutDependency={selectedVarga}
                   transition={SPRING_SNAPPY}
                   className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0891B2] shadow-xs"
                 />
@@ -167,7 +169,7 @@ export const AmarakoshaDeck: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-start"
+        className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-stretch"
       >
           {visibleEntries.map((entry) => {
             const revealed = Boolean(revealedIds[entry.id]);
@@ -205,13 +207,18 @@ export const AmarakoshaDeck: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <h2 className="font-deva-mula text-3xl font-bold text-[#0F172A]">
+                  <div className="flex flex-wrap items-baseline gap-2.5 min-h-[36px]">
+                    <h2 className="font-deva-mula text-3xl font-bold text-[#0F172A] leading-9">
                       {entry.headwordDeva}
                     </h2>
-                    {showIast && (
-                      <span className="text-sm italic text-[#475569]">{entry.headwordIast}</span>
-                    )}
+                    <span
+                      aria-hidden={!showIast}
+                      className={`text-sm italic text-[#475569] transition-opacity duration-150 ${
+                        showIast ? 'opacity-100' : 'opacity-0 select-none'
+                      }`}
+                    >
+                      {entry.headwordIast}
+                    </span>
                   </div>
 
                   <p className="text-xs font-bold text-[#1D4ED8]">
@@ -239,11 +246,14 @@ export const AmarakoshaDeck: React.FC = () => {
                           <p className="mt-0.5 font-deva-mula text-lg font-bold text-[#0F172A]">
                             {entry.synonymsDeva.join('  ·  ')}
                           </p>
-                          {showIast && (
-                            <p className="text-xs italic text-[#475569]">
-                              {entry.synonymsIast.join(' · ')}
-                            </p>
-                          )}
+                          <p
+                            aria-hidden={!showIast}
+                            className={`text-xs italic text-[#475569] leading-4 h-4 truncate transition-opacity duration-150 ${
+                              showIast ? 'opacity-100' : 'opacity-0 select-none'
+                            }`}
+                          >
+                            {entry.synonymsIast.join(' · ')}
+                          </p>
                         </div>
                         <p
                           className={`text-sm text-[#0F172A] ${

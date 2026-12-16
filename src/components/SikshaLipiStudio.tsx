@@ -64,16 +64,20 @@ export const SikshaLipiStudio: React.FC = () => {
   return (
     <section className="space-y-6">
       {/* Vivid Imperial Violet-to-Indigo Studio Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#6D28D9] to-[#2563EB] banner-yantra-pattern border-b-4 border-[#4C1D95] p-5 sm:p-6 text-white shadow-md">
-        <p className="font-deva-mula text-sm font-semibold text-[#EDE9FE]">
+      <header className="rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#6D28D9] to-[#2563EB] banner-yantra-pattern border-b-4 border-[#4C1D95] p-5 sm:p-6 sm:min-h-[140px] flex flex-col justify-center text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#EDE9FE] leading-5">
           पाणिनीय-शिक्षा · उच्चारण-स्थान एवं देवनागरी-लिपि प्रयोगशाला
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs leading-tight">
           {medium === 'hi'
             ? 'शिक्षा एवं लिपि · उच्चारण-स्थान व लेखन शाला'
             : 'Śikṣā & Lipi · Vocal-Tract Articulation & Devanāgarī Lab'}
         </h1>
-        <p className="mt-1 max-w-2xl text-xs sm:text-sm text-white/90">
+        <p
+          className={`mt-1 max-w-2xl text-xs sm:text-sm leading-snug sm:min-h-[2.5rem] text-white/90 ${
+            medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+          }`}
+        >
           {medium === 'hi'
             ? 'मुख-विवर के सभी उच्चारण-स्थानों का संवादात्मक मानचित्र, सजीव रेखाक्रम लेखन-फलक तथा मात्रा-काल उच्चारण परीक्षण।'
             : 'Interactive midsagittal vocal-tract articulation explorer, HTML5 Canvas Devanāgarī stroke-order lab, Web Audio mātrā cadence analyzer, and phonetic IME.'}
@@ -82,14 +86,14 @@ export const SikshaLipiStudio: React.FC = () => {
 
       {/* Interactive SVG Vocal-Tract Articulation Diagram + Active Phoneme Card */}
       <div className="rounded-2xl bg-white border border-[#DDD6FE] border-b-2 border-b-[#C4B5FD] p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-          <div>
-            <h2 className="text-base font-extrabold text-[#0F172A]">
+        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold text-[#0F172A] leading-6">
               {medium === 'hi'
                 ? 'उच्चारण-स्थान मानचित्र (पाणिनीय शिक्षा)'
                 : 'Interactive Vocal-Tract Articulation Diagram (Uccāraṇa-Sthāna)'}
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#475569] leading-4 min-h-[1rem]">
               {medium === 'hi'
                 ? 'किसी भी उच्चारण-बिन्दु या वर्ण-समूह पर क्लिक कर शुद्ध स्थान व प्रयत्न देखें।'
                 : 'Click any anatomical articulation zone or sthana button to inspect its Pāṇinīya Śikṣā sūtra and phoneme class.'}
@@ -108,7 +112,7 @@ export const SikshaLipiStudio: React.FC = () => {
                   transition={SPRING_SNAPPY}
                   onClick={() => setSelectedSthanaId(st.id)}
                   aria-pressed={active}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`inline-flex h-8 items-center rounded-xl border px-3 text-xs font-bold leading-none transition-colors ${
                     active
                       ? 'border-[#7C3AED] border-b-2 border-b-[#4C1D95] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-xs'
                       : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#C4B5FD] hover:text-[#6D28D9]'
@@ -341,7 +345,7 @@ export const SikshaLipiStudio: React.FC = () => {
               </div>
 
               <p
-                className={`text-sm leading-relaxed text-[#475569] ${
+                className={`text-sm leading-relaxed sm:min-h-[4.25rem] text-[#475569] ${
                   medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                 }`}
               >
@@ -412,11 +416,14 @@ export const SikshaLipiStudio: React.FC = () => {
                     <span className="block font-code text-[10px] font-bold text-[#0F766E]">
                       {pair.firstSthanaSa}
                     </span>
-                    {showIast && (
-                      <span className="block text-[11px] italic text-[#475569]">
-                        {pair.firstIast}
-                      </span>
-                    )}
+                    <span
+                      aria-hidden={!showIast}
+                      className={`block text-[11px] italic text-[#475569] leading-4 h-4 truncate transition-opacity duration-150 ${
+                        showIast ? 'opacity-100' : 'opacity-0 select-none'
+                      }`}
+                    >
+                      {pair.firstIast}
+                    </span>
                   </button>
 
                   <button
@@ -434,15 +441,18 @@ export const SikshaLipiStudio: React.FC = () => {
                     <span className="block font-code text-[10px] font-bold text-[#1D4ED8]">
                       {pair.secondSthanaSa}
                     </span>
-                    {showIast && (
-                      <span className="block text-[11px] italic text-[#475569]">
-                        {pair.secondIast}
-                      </span>
-                    )}
+                    <span
+                      aria-hidden={!showIast}
+                      className={`block text-[11px] italic text-[#475569] leading-4 h-4 truncate transition-opacity duration-150 ${
+                        showIast ? 'opacity-100' : 'opacity-0 select-none'
+                      }`}
+                    >
+                      {pair.secondIast}
+                    </span>
                   </button>
                 </div>
 
-                <p className={`text-xs leading-snug text-[#475569] ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}>
+                <p className={`text-xs leading-snug min-h-[2rem] text-[#475569] ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}>
                   {medium === 'hi' ? pair.noteHi : pair.noteEn}
                 </p>
               </div>

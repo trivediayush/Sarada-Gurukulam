@@ -132,15 +132,15 @@ export const KanthasthaStudio: React.FC = () => {
   return (
     <section className="space-y-6">
       {/* Radiant Royal Indigo-to-Violet-Gold Stage Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] banner-yantra-pattern border-b-4 border-[#312E81] p-5 sm:p-6 text-white shadow-md">
-        <p className="font-deva-mula text-sm font-semibold text-[#FDE68A]">
+      <header className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] banner-yantra-pattern border-b-4 border-[#312E81] p-5 sm:p-6 sm:min-h-[140px] flex flex-col justify-center text-white shadow-md">
+        <p className="font-deva-mula text-sm font-semibold text-[#FDE68A] leading-5">
           कण्ठस्थीकरणम् · पाणिनीय-सूत्र-साधना
         </p>
-        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs">
+        <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-2xs leading-tight">
           {t.sutraStudio.heading}
         </h1>
         <p
-          className={`mt-1 max-w-2xl text-xs sm:text-sm text-white/90 ${
+          className={`mt-1 max-w-2xl text-xs sm:text-sm leading-snug sm:min-h-[2.5rem] text-white/90 ${
             medium === 'hi' ? 'font-deva-tika' : 'font-ui'
           }`}
         >
@@ -185,7 +185,14 @@ export const KanthasthaStudio: React.FC = () => {
                 <p className="mt-1 font-deva-mula text-xl font-bold text-[#0F172A]">
                   {item.sutraDeva}
                 </p>
-                {showIast && <p className="text-xs italic text-[#64748B]">{item.sutraIast}</p>}
+                <p
+                  aria-hidden={!showIast}
+                  className={`text-xs italic text-[#64748B] leading-4 h-4 truncate transition-opacity duration-150 ${
+                    showIast ? 'opacity-100' : 'opacity-0 select-none'
+                  }`}
+                >
+                  {item.sutraIast}
+                </p>
               </motion.button>
             );
           })}
@@ -229,7 +236,14 @@ export const KanthasthaStudio: React.FC = () => {
                     ({sutra.sutraNumber})
                   </span>
                 </p>
-                {showIast && <p className="text-sm italic text-[#475569]">{sutra.sutraIast}</p>}
+                <p
+                  aria-hidden={!showIast}
+                  className={`text-sm italic text-[#475569] leading-5 min-h-[1.25rem] transition-opacity duration-150 ${
+                    showIast ? 'opacity-100' : 'opacity-0 select-none'
+                  }`}
+                >
+                  {sutra.sutraIast}
+                </p>
               </div>
 
               {/* Metered Syllable Cadence Tiles with Active Bounce */}
@@ -295,7 +309,14 @@ export const KanthasthaStudio: React.FC = () => {
                     className="rounded-xl bg-white border border-[#93C5FD] border-b-2 p-3.5 space-y-1 shadow-2xs"
                   >
                     <p className="font-deva-mula text-2xl font-bold text-[#0F172A]">{v.wordDeva}</p>
-                    {showIast && <p className="text-xs italic text-[#64748B]">{v.iast}</p>}
+                    <p
+                      aria-hidden={!showIast}
+                      className={`text-xs italic text-[#64748B] leading-4 h-4 truncate transition-opacity duration-150 ${
+                        showIast ? 'opacity-100' : 'opacity-0 select-none'
+                      }`}
+                    >
+                      {v.iast}
+                    </p>
                     <p className="text-xs font-extrabold text-[#1D4ED8] pt-1">
                       {medium === 'hi' ? v.roleHi : v.roleEn}
                     </p>
@@ -363,6 +384,7 @@ export const KanthasthaStudio: React.FC = () => {
                         {active && (
                           <motion.span
                             layoutId="cloze-level-active"
+                            layoutDependency={clozeLevel}
                             transition={SPRING_SNAPPY}
                             className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#F97316] to-[#EA580C] shadow-2xs"
                           />

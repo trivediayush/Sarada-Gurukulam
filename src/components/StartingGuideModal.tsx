@@ -136,7 +136,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
     >
       <motion.div
         variants={MODAL_CARD_VARIANTS}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white border border-[#C7D2FE] border-b-4 border-b-[#94A3B8] shadow-[0_24px_64px_-12px_rgba(15,23,42,0.45)]"
+        className="flex max-h-[92vh] sm:h-[640px] w-[min(42rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl bg-white border border-[#C7D2FE] border-b-4 border-b-[#94A3B8] shadow-[0_24px_64px_-12px_rgba(15,23,42,0.45)]"
       >
         {/* Top Luminous Peacock-to-Sapphire Gradient Header */}
         <header className="shrink-0 bg-gradient-to-r from-[#0D9488] via-[#0F766E] to-[#2563EB] banner-yantra-pattern px-4 py-3.5 sm:px-6 sm:py-4 text-white border-b-4 border-[#115E59]">
@@ -150,14 +150,14 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                 <SharadaYantraIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#FFFBEB]" />
               </motion.div>
               <div className="min-w-0">
-                <span className="block text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#CCFBF1]">
+                <span className="block text-[10px] sm:text-[11px] font-extrabold leading-4 h-4 uppercase tracking-wider text-[#CCFBF1] truncate">
                   {medium === 'hi'
                     ? `नव-शिष्य मार्गदर्शिका · चरण ${hiStepNum} / ४`
                     : `Starting Guide · Step ${step + 1} of ${TOTAL_STEPS}`}
                 </span>
                 <h2
                   id="starting-guide-title"
-                  className="font-deva-mula text-[15px] sm:text-xl font-bold leading-snug drop-shadow-2xs"
+                  className="font-deva-mula text-[15px] sm:text-xl font-bold leading-7 h-7 truncate drop-shadow-2xs"
                 >
                   {medium === 'hi'
                     ? 'शारदा गुरुकुलम् — प्रारम्भिक परिचयः'
@@ -194,7 +194,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => goToStep(idx)}
-                  className={`relative rounded-lg px-2 py-1.5 text-left transition-colors ${
+                  className={`relative rounded-lg px-2 py-1.5 min-h-[44px] text-left transition-colors ${
                     active
                       ? 'text-[#0F766E]'
                       : completed
@@ -205,6 +205,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                   {active && (
                     <motion.span
                       layoutId="guide-step-active-pill"
+                      layoutDependency={step}
                       transition={SPRING_SNAPPY}
                       className="absolute inset-0 rounded-lg bg-white shadow-sm"
                     />
@@ -213,7 +214,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                     0{idx + 1}
                   </span>
                   <span
-                    className={`relative z-10 mt-0.5 block text-[11px] font-bold leading-tight ${
+                    className={`relative z-10 mt-0.5 block text-[11px] font-bold leading-4 h-4 truncate ${
                       medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                     }`}
                   >
@@ -337,7 +338,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                         key={s.n}
                         whileHover={{ y: -3, scale: 1.02 }}
                         transition={SPRING_SNAPPY}
-                        className={`rounded-xl border p-2.5 text-center shadow-2xs ${s.box}`}
+                        className={`rounded-xl border p-2.5 sm:min-h-[74px] flex flex-col justify-center text-center shadow-2xs ${s.box}`}
                       >
                         <span className={`block font-code text-[11px] font-extrabold ${s.code}`}>
                           {s.n} · {s.w}
@@ -518,7 +519,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                           key={item.enTitle}
                           whileHover={{ y: -2 }}
                           transition={SPRING_SNAPPY}
-                          className={`flex items-start gap-3 rounded-xl border p-3 ${item.card}`}
+                          className={`flex items-start gap-3 rounded-xl border p-3 sm:min-h-[82px] ${item.card}`}
                         >
                           <div
                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-xs ${item.badge}`}

@@ -137,16 +137,16 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                   transition={SPRING_SNAPPY}
                   onClick={() => void toggleDinacharyaBlock(key)}
                   aria-pressed={done}
-                  className={`w-full flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  className={`w-full h-10 flex items-center justify-between gap-2.5 rounded-xl border px-3 text-left transition-colors ${
                     done
                       ? 'border-[#34D399] bg-gradient-to-r from-[#ECFDF5] to-[#D1FAE5]/70 text-[#065F46] shadow-2xs'
                       : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#FDBA74] hover:bg-[#FFF7ED]/40'
                   }`}
                 >
                   <div className="min-w-0">
-                    <span className="block text-xs font-bold truncate">
+                    <span className="block text-xs font-bold leading-none truncate">
                       {meta.label}{' '}
-                      <span className="font-deva-tika font-normal text-[11px] opacity-80">
+                      <span className="font-deva-tika font-normal text-[11px] leading-none opacity-80">
                         · {meta.sa}
                       </span>
                     </span>
@@ -195,19 +195,19 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 text-xs">
-          <div className="rounded-xl bg-gradient-to-br from-[#F0FDFA] to-[#CCFBF1]/60 border border-[#99F6E4] p-2.5">
-            <span className="block font-code text-lg font-extrabold text-[#0F766E] tabular-nums">
+          <div className="min-h-[68px] flex flex-col justify-center rounded-xl bg-gradient-to-br from-[#F0FDFA] to-[#CCFBF1]/60 border border-[#99F6E4] p-2.5">
+            <span className="block font-code text-lg font-extrabold text-[#0F766E] tabular-nums leading-tight">
               {dueStats.sutrasDue}
             </span>
-            <span className="text-[11px] font-semibold text-[#115E59]">
+            <span className="text-[11px] font-semibold leading-snug text-[#115E59] truncate">
               {medium === 'hi' ? 'कौमुदी / माहेश्वर सूत्र' : 'Kaumudī Sūtras'}
             </span>
           </div>
-          <div className="rounded-xl bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7]/70 border border-[#FDE68A] p-2.5">
-            <span className="block font-code text-lg font-extrabold text-[#D97706] tabular-nums">
+          <div className="min-h-[68px] flex flex-col justify-center rounded-xl bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7]/70 border border-[#FDE68A] p-2.5">
+            <span className="block font-code text-lg font-extrabold text-[#D97706] tabular-nums leading-tight">
               {dueStats.amaraDue}
             </span>
-            <span className="text-[11px] font-semibold text-[#92400E]">
+            <span className="text-[11px] font-semibold leading-snug text-[#92400E] truncate">
               {medium === 'hi' ? 'अमरकोश श्लोक' : 'Amarakośa Verses'}
             </span>
           </div>
@@ -219,7 +219,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
           whileTap={{ scale: 0.97, y: 1 }}
           transition={SPRING_SNAPPY}
           onClick={onStartRecitationReview}
-          className="w-full rounded-xl bg-gradient-to-r from-[#0D9488] via-[#0F766E] to-[#0891B2] border-b-4 border-[#115E59] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-[#0F766E]/25 hover:brightness-105"
+          className="w-full h-10 flex items-center justify-center rounded-xl bg-gradient-to-r from-[#0D9488] via-[#0F766E] to-[#0891B2] border-b-4 border-[#115E59] px-4 text-xs font-extrabold text-white shadow-sm shadow-[#0F766E]/25 hover:brightness-105"
         >
           {medium === 'hi' ? 'सस्वर पुनरावृत्ति आरम्भ करें' : 'Begin Recitation Review'}
         </motion.button>
@@ -276,10 +276,10 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
               <MangalaStarIcon className="w-4 h-4 shrink-0 text-[#D9381E]" />
               <span>{medium === 'hi' ? 'वार्षिक सिद्धि-पञ्जिका' : 'Year Mastery Ledger'}</span>
             </div>
-            <p className="text-sm font-extrabold text-[#111827] tabular-nums">
+            <p className="text-sm font-extrabold leading-snug text-[#111827] tabular-nums">
               {sealedWeeks} / 52 {medium === 'hi' ? 'सप्ताह कण्ठस्थ' : 'Weeks Sealed'}
             </p>
-            <p className="text-[11px] font-medium leading-snug text-[#475569]">
+            <p className="text-[11px] font-medium leading-snug text-[#475569] min-h-[2.1rem]">
               {medium === 'hi'
                 ? '५१२ परीक्षा-प्रश्न · १००% कण्ठस्थ · १-प्रयास अनुशासन'
                 : '512 Exam Qs · 100% Kaṇṭhastha · 1-Attempt Lock'}
