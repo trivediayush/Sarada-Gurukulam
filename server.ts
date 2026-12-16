@@ -10,6 +10,7 @@ import { applySandhi, splitSandhi } from './src/engine/vyakarana.ts';
 import { computePratyahara } from './src/engine/shiksha.ts';
 import { scanChandas } from './src/engine/kavyaAnalyzer.ts';
 import { isWeekStrictlyUnlocked } from './src/engine/examEngine.ts';
+import { ExamAccessError, examManager } from './src/engine/examVerification.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -127,6 +128,57 @@ async function startServer() {
     }
   });
 
+  // Authoritative Server-Side Exam Session & Grading Endpoints
+  app.post('/api/exams/week/:weekNumber/start', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const uid = req.user!.uid;
+      await repositories.auth.getOrCreateUser(uid, req.user!.email ?? '', req.user!.name ?? null);
+      const weekNumber = Number(req.params.weekNumber);
+      const session = await examManager.startExam(
+        uid,
+        weekNumber,
+        repositories.progress,
+        ENRICHED_CURRICULUM_52_WEEKS,
+      );
+      res.json(session);
+    } catch (error) {
+      if (error instanceof ExamAccessError) {
+        res.status(error.statusCode).json({ error: error.message, code: error.code });
+        return;
+      }
+      console.error('POST /api/exams/week/start error:', error);
+      res.status(500).json({ error: 'Unable to start authoritative examination.' });
+    }
+  });
+
+  app.post('/api/exams/week/:weekNumber/answer', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const uid = req.user!.uid;
+      await repositories.auth.getOrCreateUser(uid, req.user!.email ?? '', req.user!.name ?? null);
+      const weekNumber = Number(req.params.weekNumber);
+      const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : '';
+      const drillId = typeof req.body?.drillId === 'string' ? req.body.drillId : '';
+      const candidate = typeof req.body?.candidate === 'string' ? req.body.candidate : '';
+
+      const result = await examManager.submitAnswer(
+        uid,
+        weekNumber,
+        sessionId,
+        drillId,
+        candidate,
+        repositories.progress,
+      );
+      res.json(result);
+    } catch (error) {
+      if (error instanceof ExamAccessError) {
+        res.status(error.statusCode).json({ error: error.message, code: error.code });
+        return;
+      }
+      console.error('POST /api/exams/week/answer error:', error);
+      res.status(500).json({ error: 'Unable to grade examination answer.' });
+    }
+  });
+
   app.put('/api/progress/week/:weekNumber', requireAuth, async (req: AuthRequest, res) => {
     try {
       const uid = req.user!.uid;
@@ -137,45 +189,59 @@ async function startServer() {
         return;
       }
 
-      if (weekNumber > 1) {
-        const existingWeeks = await repositories.progress.getAllWeekProgress(uid);
-        const progressMap: Record<number, { kanthasthaSealed: boolean; masteryPercent: number }> =
-          {};
-        for (const row of existingWeeks) {
-          progressMap[row.weekNumber] = {
-            kanthasthaSealed: row.kanthasthaSealed,
-            masteryPercent: row.masteryPercent,
-          };
-        }
-        if (!isWeekStrictlyUnlocked(weekNumber, progressMap)) {
-          res.status(403).json({
-            error: `Week ${weekNumber} is strictly locked until Week ${weekNumber - 1} is sealed at 100% Kaṇṭhastha.`,
-          });
-          return;
-        }
+      const existingWeeks = await repositories.progress.getAllWeekProgress(uid);
+      const progressMap: Record<number, { kanthasthaSealed: boolean; masteryPercent: number }> =
+        {};
+      for (const row of existingWeeks) {
+        progressMap[row.weekNumber] = {
+          kanthasthaSealed: row.kanthasthaSealed,
+          masteryPercent: row.masteryPercent,
+        };
       }
 
-      const rawMastery = Number(req.body?.masteryPercent);
-      const masteryPercent = Number.isFinite(rawMastery)
-        ? Math.max(0, Math.min(100, Math.round(rawMastery)))
-        : 0;
+      if (weekNumber > 1 && !isWeekStrictlyUnlocked(weekNumber, progressMap)) {
+        res.status(403).json({
+          error: `Week ${weekNumber} is strictly locked until Week ${weekNumber - 1} is sealed at 100% Kaṇṭhastha.`,
+          code: 'WEEK_LOCKED',
+        });
+        return;
+      }
+
+      const existingRow = existingWeeks.find((r) => r.weekNumber === weekNumber);
+      const requestedMastery = Number(req.body?.masteryPercent);
+      const requestedDrills = Array.isArray(req.body?.completedDrills)
+        ? req.body.completedDrills
+        : [];
+      const requestedSealed = Boolean(req.body?.kanthasthaSealed);
+
+      // Clients cannot directly claim mastery or seal a week via PUT; only server-graded exams can advance mastery.
+      const claimsUnauthorizedMastery =
+        (!existingRow?.kanthasthaSealed &&
+          (requestedSealed ||
+            (Number.isFinite(requestedMastery) && requestedMastery > (existingRow?.masteryPercent ?? 0)) ||
+            requestedDrills.length > (existingRow?.completedDrills.length ?? 0)));
+
+      if (claimsUnauthorizedMastery) {
+        res.status(403).json({
+          error:
+            'Direct mastery claims are rejected. Complete the weekly examination via /api/exams/week/:weekNumber/start and /answer.',
+          code: 'AUTHORITATIVE_EXAM_REQUIRED',
+        });
+        return;
+      }
 
       const saved = await repositories.progress.upsertWeekProgress(uid, {
         weekNumber,
-        masteryPercent,
-        completedDrills: Array.isArray(req.body?.completedDrills)
-          ? req.body.completedDrills
-              .filter((x: unknown) => typeof x === 'string' && x.length <= 128)
-              .slice(0, 64)
-          : [],
-        kanthasthaSealed: Boolean(req.body?.kanthasthaSealed) && masteryPercent >= 100,
-        guidebookRead: Boolean(req.body?.guidebookRead),
+        masteryPercent: existingRow?.masteryPercent ?? 0,
+        completedDrills: existingRow?.completedDrills ?? [],
+        kanthasthaSealed: existingRow?.kanthasthaSealed ?? false,
+        guidebookRead: Boolean(req.body?.guidebookRead) || Boolean(existingRow?.guidebookRead),
         lastStudiedAt: new Date().toISOString(),
       });
       res.json({ week: saved });
     } catch (error) {
       console.error('PUT /api/progress/week error:', error);
-      res.status(500).json({ error: 'Unable to save week mastery.' });
+      res.status(500).json({ error: 'Unable to save week guidebook status.' });
     }
   });
 
@@ -189,8 +255,25 @@ async function startServer() {
         return;
       }
 
+      const cascade = Boolean(req.body?.cascade);
+      examManager.clearUserSessionsFromWeek(uid, weekNumber);
+
+      if (cascade) {
+        const weeks = await repositories.progress.resetWeeksFrom(uid, weekNumber, true);
+        const resetWeek = weeks.find((w) => w.weekNumber === weekNumber) ?? {
+          weekNumber,
+          masteryPercent: 0,
+          completedDrills: [],
+          kanthasthaSealed: false,
+          guidebookRead: true,
+          lastStudiedAt: new Date().toISOString(),
+        };
+        res.json({ week: resetWeek, weeks, cascaded: true });
+        return;
+      }
+
       const resetRecord = await repositories.progress.resetWeekProgress(uid, weekNumber);
-      res.json({ week: resetRecord });
+      res.json({ week: resetRecord, cascaded: false });
     } catch (error) {
       console.error('POST /api/progress/week/reset error:', error);
       res.status(500).json({ error: 'Unable to reset week progress.' });

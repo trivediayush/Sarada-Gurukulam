@@ -9,14 +9,13 @@ import {
   Lock,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import { type CurriculumDrill, type CurriculumWeek } from '../data/curriculum52';
 import { toDevanagariNumber } from '../data/classicalCorpus';
 import { useMedium } from '../context/MediumContext';
-import { useStudyStore } from '../context/AuthContext';
+import { useStudyStore, type SanitizedExamQuestion } from '../context/AuthContext';
 import {
   evaluateStrictExamAnswer,
   getExamSpecForWeek,
@@ -27,6 +26,8 @@ import {
 } from '../engine/examEngine';
 import { phoneticToDevanagari } from '../engine/transliterate';
 import { playMeteredChant } from '../utils/audioChant';
+import { MediumSwitchPill } from './MediumSwitchPill';
+import { MangalaStarIcon } from './YantraIcons';
 import {
   MODAL_BACKDROP_VARIANTS,
   MODAL_CARD_VARIANTS,
@@ -93,19 +94,35 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
   initialMode = 'pathasara',
   onBack,
 }) => {
-  const { medium, setMedium, showIast, t } = useMedium();
-  const { weekProgress, saveWeekProgress, resetWeekProgress } = useStudyStore();
+  const { medium, isSwitching, showIast, t } = useMedium();
+  const {
+    isAuthenticated,
+    weekProgress,
+    saveWeekProgress,
+    markWeekGuidebookRead,
+    resetWeekProgress,
+    startAuthoritativeExam,
+    submitAuthoritativeExamAnswer,
+  } = useStudyStore();
 
   const examSpec = useMemo(() => getExamSpecForWeek(week.weekNumber), [week.weekNumber]);
   const stageStyle = SOPANA_HEADER_STYLES[week.sopanaNumber] ?? SOPANA_HEADER_STYLES[1];
 
   const [phase, setPhase] = useState<DeskPhase>('pathasara');
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(initialMode === 'abhyasa');
+  const [showCascadeConfirm, setShowCascadeConfirm] = useState<boolean>(false);
   const [attemptSeed, setAttemptSeed] = useState<number>(0);
+  const [serverSessionId, setServerSessionId] = useState<string | null>(null);
+  const [serverQuestions, setServerQuestions] = useState<SanitizedExamQuestion[] | null>(null);
+  const [examError, setExamError] = useState<string | null>(null);
   const [questionIdx, setQuestionIdx] = useState<number>(0);
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [rawInput, setRawInput] = useState<string>('');
   const [activeVerdict, setActiveVerdict] = useState<StrictExamVerdict | null>(null);
+  const [passedFeedbackTika, setPassedFeedbackTika] = useState<{
+    tikaEn: string;
+    tikaHi: string;
+  } | null>(null);
   const [failedSnapshot, setFailedSnapshot] = useState<{
     questionNumber: number;
     totalQuestions: number;
@@ -123,11 +140,14 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
     lastStudiedAt: new Date().toISOString(),
   };
 
-  // Deterministic shuffled question & option order (re-shuffles whenever attemptSeed increments)
-  const sessionQuestions = useMemo(
+  // Guest Desk local deterministic shuffled questions; authenticated sessions receive sanitized questions from server
+  const guestSessionQuestions = useMemo(
     () => prepareExamSession(week, attemptSeed),
     [week, attemptSeed],
   );
+
+  const sessionQuestions: Array<CurriculumDrill | SanitizedExamQuestion> =
+    isAuthenticated && serverQuestions ? serverQuestions : guestSessionQuestions;
 
   const activeQuestion = sessionQuestions[questionIdx] ?? sessionQuestions[0];
   const totalQuestions = sessionQuestions.length;
@@ -139,23 +159,43 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
 
   const markGuidebookRead = useCallback(async () => {
     if (currentProgress.guidebookRead) return;
-    await saveWeekProgress({
-      ...currentProgress,
-      guidebookRead: true,
-      lastStudiedAt: new Date().toISOString(),
-    });
-  }, [currentProgress, saveWeekProgress]);
+    await markWeekGuidebookRead(week.weekNumber);
+  }, [currentProgress.guidebookRead, markWeekGuidebookRead, week.weekNumber]);
 
-  const beginStrictExam = useCallback(() => {
-    void markGuidebookRead();
-    setShowConfirmModal(false);
-    setQuestionIdx(0);
-    setPassedIds([]);
-    setRawInput('');
-    setActiveVerdict(null);
-    setFailedSnapshot(null);
-    setPhase('exam_active');
-  }, [markGuidebookRead]);
+  const beginStrictExam = useCallback(async () => {
+    setExamError(null);
+    setSubmitting(true);
+    try {
+      void markGuidebookRead();
+      if (isAuthenticated) {
+        const started = await startAuthoritativeExam(week.weekNumber);
+        setServerSessionId(started.sessionId);
+        setServerQuestions(started.questions);
+        setAttemptSeed(started.attemptSeed);
+      } else {
+        setServerSessionId(null);
+        setServerQuestions(null);
+      }
+      setShowConfirmModal(false);
+      setQuestionIdx(0);
+      setPassedIds([]);
+      setRawInput('');
+      setActiveVerdict(null);
+      setPassedFeedbackTika(null);
+      setFailedSnapshot(null);
+      setPhase('exam_active');
+    } catch (err) {
+      setExamError(
+        err instanceof Error
+          ? err.message
+          : medium === 'hi'
+            ? 'परीक्षा आरम्भ नहीं हो सकी। कृपया पुनः प्रयास करें।'
+            : 'Unable to start examination. Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }, [isAuthenticated, markGuidebookRead, medium, startAuthoritativeExam, week.weekNumber]);
 
   const advanceAfterExactMatch = useCallback(() => {
     if (!activeVerdict?.passed) return;
@@ -166,6 +206,7 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
     setQuestionIdx((idx) => idx + 1);
     setRawInput('');
     setActiveVerdict(null);
+    setPassedFeedbackTika(null);
   }, [activeVerdict, questionIdx, totalQuestions]);
 
   const handleSubmitSingleAttempt = useCallback(async () => {
@@ -174,13 +215,51 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
     if (!candidate) return;
 
     setSubmitting(true);
+    setExamError(null);
     try {
-      const verdict = evaluateStrictExamAnswer(activeQuestion, candidate);
+      if (isAuthenticated && serverSessionId) {
+        const resp = await submitAuthoritativeExamAnswer(
+          week.weekNumber,
+          serverSessionId,
+          activeQuestion.id,
+          candidate,
+        );
+
+        if (resp.passed) {
+          const nextPassed = Array.from(new Set([...passedIds, activeQuestion.id]));
+          setPassedIds(nextPassed);
+          setActiveVerdict(resp.verdict);
+          setPassedFeedbackTika({
+            tikaEn: resp.tikaEn ?? '',
+            tikaHi: resp.tikaHi ?? '',
+          });
+        } else {
+          setServerSessionId(null);
+          setPassedIds([]);
+          setFailedSnapshot({
+            questionNumber: questionIdx + 1,
+            totalQuestions,
+            drill: resp.question ?? (activeQuestion as CurriculumDrill),
+            verdict: resp.verdict,
+          });
+          setActiveVerdict(resp.verdict);
+          setPhase('exam_failed');
+        }
+        return;
+      }
+
+      // Guest Desk local deterministic grading
+      const localDrill = activeQuestion as CurriculumDrill;
+      const verdict = evaluateStrictExamAnswer(localDrill, candidate);
 
       if (verdict.passed) {
-        const nextPassed = Array.from(new Set([...passedIds, activeQuestion.id]));
+        const nextPassed = Array.from(new Set([...passedIds, localDrill.id]));
         setPassedIds(nextPassed);
         setActiveVerdict(verdict);
+        setPassedFeedbackTika({
+          tikaEn: localDrill.tikaEn,
+          tikaHi: localDrill.tikaHi,
+        });
 
         const isFinal = questionIdx >= totalQuestions - 1;
         const pct = isFinal
@@ -197,17 +276,25 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
         });
       } else {
         // ZERO-TOLERANCE 1-ATTEMPT RESET: Immediately terminate exam and reset week to 0%
-        await resetWeekProgress(week.weekNumber);
+        await resetWeekProgress(week.weekNumber, false);
         setPassedIds([]);
         setFailedSnapshot({
           questionNumber: questionIdx + 1,
           totalQuestions,
-          drill: activeQuestion,
+          drill: localDrill,
           verdict,
         });
         setActiveVerdict(verdict);
         setPhase('exam_failed');
       }
+    } catch (err) {
+      setExamError(
+        err instanceof Error
+          ? err.message
+          : medium === 'hi'
+            ? 'उत्तर सत्यापन में त्रुटि आई।'
+            : 'Answer verification failed.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -216,21 +303,29 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
     submitting,
     activeVerdict,
     rawInput,
+    isAuthenticated,
+    serverSessionId,
+    submitAuthoritativeExamAnswer,
+    week.weekNumber,
     passedIds,
     questionIdx,
     totalQuestions,
     saveWeekProgress,
     currentProgress,
     resetWeekProgress,
-    week.weekNumber,
+    medium,
   ]);
 
   const handleReturnToPathasaraAfterReset = () => {
     setAttemptSeed((seed) => seed + 1);
+    setServerSessionId(null);
+    setServerQuestions(null);
+    setExamError(null);
     setQuestionIdx(0);
     setPassedIds([]);
     setRawInput('');
     setActiveVerdict(null);
+    setPassedFeedbackTika(null);
     setFailedSnapshot(null);
     setPhase('pathasara');
   };
@@ -381,42 +476,16 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
               </span>
             )}
 
-            <div
-              role="group"
-              aria-label="In-desk medium switcher"
-              className="inline-flex rounded-xl bg-[#EEF2FF] p-1 border border-[#C7D2FE]"
-            >
-              <button
-                type="button"
-                onClick={() => setMedium('en')}
-                aria-pressed={medium === 'en'}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap transition-all ${
-                  medium === 'en'
-                    ? 'bg-gradient-to-r from-[#F97316] to-[#EA580C] text-white shadow-xs'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setMedium('hi')}
-                aria-pressed={medium === 'hi'}
-                className={`rounded-lg px-2.5 py-1 font-deva-tika text-xs font-bold whitespace-nowrap transition-all ${
-                  medium === 'hi'
-                    ? 'bg-gradient-to-r from-[#F97316] to-[#EA580C] text-white shadow-xs'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
+            <MediumSwitchPill variant="compact" ariaLabel="In-desk medium switcher" />
           </div>
         </div>
       </header>
 
       {/* Main Scrollable Stage */}
-      <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        data-switching={isSwitching ? 'true' : 'false'}
+        className="medium-smooth-surface flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8"
+      >
         <div className="mx-auto max-w-[920px]">
             {/* ========================================================== */}
             {/* PHASE 1: PĀṬHA-SĀRA (UNSCORED SCHOLARLY STUDY GUIDEBOOK)   */}
@@ -431,9 +500,51 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
                 className="space-y-6"
               >
                 {currentProgress.kanthasthaSealed && (
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#FCD34D] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] px-4 py-3 text-xs font-extrabold text-[#B45309] shadow-2xs">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-[#D97706]" />
-                    <span>{t.desk.unitMasteredBanner}</span>
+                  <div className="space-y-3 rounded-2xl border border-[#FCD34D] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] px-4 py-3 text-xs font-extrabold text-[#B45309] shadow-2xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#D97706]" />
+                        <span>{t.desk.unitMasteredBanner}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCascadeConfirm((v) => !v)}
+                        className="rounded-lg border border-[#F59E0B]/60 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#92400E] hover:bg-white transition-colors"
+                      >
+                        {medium === 'hi'
+                          ? `सप्ताह ${toDevanagariNumber(week.weekNumber, true)} से सोपान रीसेट करें`
+                          : `Reset from Week ${String(week.weekNumber).padStart(2, '0')}`}
+                      </button>
+                    </div>
+
+                    {showCascadeConfirm && (
+                      <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-[#991B1B] space-y-2">
+                        <p className={medium === 'hi' ? 'font-deva-tika font-semibold' : 'font-ui font-semibold'}>
+                          {medium === 'hi'
+                            ? `चेतावनी: सप्ताह ${toDevanagariNumber(week.weekNumber, true)} को ०% करने पर आगे के आश्रित सप्ताह (${toDevanagariNumber(week.weekNumber + 1, true)}–५२) भी रीसेट होकर अवरुद्ध हो जाएँगे।`
+                            : `Warning: Resetting Week ${String(week.weekNumber).padStart(2, '0')} to 0% will cascade and invalidate dependent later weeks (W${String(week.weekNumber + 1).padStart(2, '0')}–52) so sequential prerequisites remain valid.`}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await resetWeekProgress(week.weekNumber, true);
+                              setShowCascadeConfirm(false);
+                            }}
+                            className="rounded-lg bg-[#DC2626] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#B91C1C]"
+                          >
+                            {medium === 'hi' ? 'निश्चित रीसेट करें' : 'Confirm Cascade Reset'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowCascadeConfirm(false)}
+                            className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-bold text-[#475569]"
+                          >
+                            {medium === 'hi' ? 'रद्द करें' : 'Cancel'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -953,7 +1064,7 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
 
                 <div className="space-y-2">
                   <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF3C7] border border-[#F59E0B]/50 px-3 py-1 font-code text-xs font-extrabold text-[#B45309]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D97706]" />
+                    <MangalaStarIcon className="w-3.5 h-3.5 text-[#D97706]" />
                     {totalQuestions} / {totalQuestions} · 100% KAṆṬHASTHA SEALED
                   </span>
                   <h2 className="font-deva-mula text-2xl sm:text-3xl font-bold text-[#0F172A]">
@@ -1039,7 +1150,9 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
                       medium === 'hi' ? 'font-deva-tika' : 'font-ui'
                     }`}
                   >
-                    {medium === 'hi' ? activeQuestion.tikaHi : activeQuestion.tikaEn}
+                    {medium === 'hi'
+                      ? passedFeedbackTika?.tikaHi ?? ''
+                      : passedFeedbackTika?.tikaEn ?? ''}
                   </p>
                 </div>
               </motion.div>
@@ -1158,6 +1271,12 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
                 </li>
               </ul>
 
+              {examError && (
+                <p role="alert" className="text-xs font-bold text-[#DC2626]">
+                  {examError}
+                </p>
+              )}
+
               <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
                 <motion.button
                   type="button"
@@ -1169,11 +1288,12 @@ export const StudyDesk: React.FC<StudyDeskProps> = ({
                 </motion.button>
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.03, y: -1 }}
-                  whileTap={{ scale: 0.96 }}
+                  disabled={submitting}
+                  whileHover={!submitting ? { scale: 1.03, y: -1 } : undefined}
+                  whileTap={!submitting ? { scale: 0.96 } : undefined}
                   transition={SPRING_SNAPPY}
-                  onClick={beginStrictExam}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-[#EA580C] border-b-4 border-[#9A3412] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:brightness-105"
+                  onClick={() => void beginStrictExam()}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-[#EA580C] border-b-4 border-[#9A3412] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:brightness-105 disabled:opacity-60"
                 >
                   <span>
                     {medium === 'hi' ? 'कठोर परीक्षा आरम्भ करें' : 'Begin Strict Examination'}

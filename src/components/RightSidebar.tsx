@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import { Award, Check, Flame, RotateCw } from 'lucide-react';
+import { Check, Flame, RotateCw } from 'lucide-react';
 import { useMedium } from '../context/MediumContext';
 import { useStudyStore, type DinacharyaState } from '../context/AuthContext';
 import { type CurriculumWeek } from '../data/curriculum52';
 import { AMARAKOSHA_ENTRIES, STUDY_SUTRAS } from '../data/sutrasAndKavya';
 import { SPRING_BOUNCY, SPRING_SNAPPY } from '../utils/motionPresets';
+import { MangalaStarIcon } from './YantraIcons';
 
 interface RightSidebarProps {
   weeks: CurriculumWeek[];
@@ -271,11 +272,11 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
           </div>
 
           <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#D97706]">
-              <Award className="w-4 h-4 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#B45309]">
+              <MangalaStarIcon className="w-4 h-4 shrink-0 text-[#D9381E]" />
               <span>{medium === 'hi' ? 'वार्षिक सिद्धि-पञ्जिका' : 'Year Mastery Ledger'}</span>
             </div>
-            <p className="text-sm font-extrabold text-[#0F172A] tabular-nums">
+            <p className="text-sm font-extrabold text-[#111827] tabular-nums">
               {sealedWeeks} / 52 {medium === 'hi' ? 'सप्ताह कण्ठस्थ' : 'Weeks Sealed'}
             </p>
             <p className="text-[11px] font-medium leading-snug text-[#475569]">

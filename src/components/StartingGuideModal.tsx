@@ -13,11 +13,11 @@ import {
   Mic,
   ScrollText,
   ShieldAlert,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useMedium } from '../context/MediumContext';
-import { SharadaYantraIcon } from './YantraIcons';
+import { MediumSwitchPill } from './MediumSwitchPill';
+import { MangalaStarIcon, SharadaYantraIcon } from './YantraIcons';
 import {
   MODAL_BACKDROP_VARIANTS,
   MODAL_CARD_VARIANTS,
@@ -96,7 +96,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
   onClose,
   onStartWeekOne,
 }) => {
-  const { medium, setMedium, showIast, toggleIast } = useMedium();
+  const { medium, targetMedium, isSwitching, setMedium, showIast, toggleIast } = useMedium();
   const [[step, direction], setStepState] = useState<[number, number]>([0, 1]);
 
   const goToStep = (next: number) => {
@@ -143,11 +143,11 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
           <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <motion.div
-                whileHover={{ rotate: 45, scale: 1.08 }}
+                whileHover={{ scale: 1.06 }}
                 transition={SPRING_BOUNCY}
-                className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 border border-white/35 shadow-sm"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D9381E] via-[#EA580C] to-[#D97706] border border-[#FDE68A]/50 shadow-sm"
               >
-                <SharadaYantraIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                <SharadaYantraIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#FFFBEB]" />
               </motion.div>
               <div className="min-w-0">
                 <span className="block text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#CCFBF1]">
@@ -167,36 +167,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div
-                role="group"
-                aria-label="Guide language switcher"
-                className="inline-flex rounded-lg bg-[#0F172A]/25 p-0.5 border border-white/25"
-              >
-                <button
-                  type="button"
-                  onClick={() => setMedium('en')}
-                  aria-pressed={medium === 'en'}
-                  className={`rounded-md px-2 py-1 text-[11px] font-bold transition-all ${
-                    medium === 'en'
-                      ? 'bg-white text-[#0F766E] shadow-xs'
-                      : 'text-white/90 hover:text-white'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMedium('hi')}
-                  aria-pressed={medium === 'hi'}
-                  className={`rounded-md px-2 py-1 font-deva-tika text-[11px] font-bold transition-all ${
-                    medium === 'hi'
-                      ? 'bg-white text-[#0F766E] shadow-xs'
-                      : 'text-white/90 hover:text-white'
-                  }`}
-                >
-                  हिन्दी
-                </button>
-              </div>
+              <MediumSwitchPill variant="header-glass" ariaLabel="Guide language switcher" />
 
               <motion.button
                 type="button"
@@ -256,7 +227,10 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
         </header>
 
         {/* Scrollable Animated Step Body */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-6">
+        <div
+          data-switching={isSwitching ? 'true' : 'false'}
+          className="medium-smooth-surface flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-6"
+        >
           <motion.div
             key={step}
             custom={direction}
@@ -269,7 +243,7 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                 <div className="space-y-5">
                   <div className="space-y-2">
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#FFF7ED] to-[#FEF3C7] border border-[#FDBA74] px-2.5 py-1 text-xs font-extrabold text-[#C2410C]">
-                      <Sparkles className="w-3.5 h-3.5 text-[#F97316]" />
+                      <MangalaStarIcon className="w-3.5 h-3.5 text-[#D9381E]" />
                       {medium === 'hi'
                         ? '५२-सप्ताह पारम्परिक संस्कृत-अध्ययन प्रणाली'
                         : '1-Year (52-Week) Structured Sanskrit Mastery'}
@@ -299,9 +273,9 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                         whileTap={{ scale: 0.98 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => setMedium('en')}
-                        aria-pressed={medium === 'en'}
-                        className={`rounded-xl border border-b-2 p-3.5 text-left transition-colors ${
-                          medium === 'en'
+                        aria-pressed={targetMedium === 'en'}
+                        className={`rounded-xl border border-b-2 p-3.5 text-left transition-colors duration-150 ${
+                          targetMedium === 'en'
                             ? 'border-[#F97316] border-b-[#C2410C] bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] text-[#9A3412] shadow-xs'
                             : 'border-[#CBD5E1] bg-white text-[#111827] hover:bg-[#F8FAFC]'
                         }`}
@@ -318,9 +292,9 @@ export const StartingGuideModal: React.FC<StartingGuideModalProps> = ({
                         whileTap={{ scale: 0.98 }}
                         transition={SPRING_SNAPPY}
                         onClick={() => setMedium('hi')}
-                        aria-pressed={medium === 'hi'}
-                        className={`rounded-xl border border-b-2 p-3.5 text-left transition-colors ${
-                          medium === 'hi'
+                        aria-pressed={targetMedium === 'hi'}
+                        className={`rounded-xl border border-b-2 p-3.5 text-left transition-colors duration-150 ${
+                          targetMedium === 'hi'
                             ? 'border-[#F97316] border-b-[#C2410C] bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] text-[#9A3412] shadow-xs'
                             : 'border-[#CBD5E1] bg-white text-[#111827] hover:bg-[#F8FAFC]'
                         }`}

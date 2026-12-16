@@ -146,6 +146,138 @@ export const UCCARANA_STHANAS: SthanaGroup[] = [
     bahyaNoteEn: 'Articulate व् with upper teeth gently touching lower lip (no bilabial stop); release nasal stops through mouth + nose.',
     bahyaNoteHi: 'व् का उच्चारण ऊपरी दाँतों व निचले ओष्ठ से करें; पञ्चमाक्षर (ङ् ञ् ण् न् म्) मुख व नासिका दोनों से उच्चरित होते हैं।',
   },
+  {
+    id: 'kanthatalavya',
+    sthanaSa: 'कण्ठतालव्यः',
+    sthanaIast: 'Kaṇṭhatālavya (Throat + Hard Palate)',
+    sthanaEn: 'Throat + Hard Palate (Sandhyakṣara Vowels)',
+    sthanaHi: 'कण्ठ एवं तालु (सन्ध्यक्षर स्वर)',
+    sutraSa: 'एदैतोः कण्ठतालु',
+    phonemes: ['ए', 'ऐ'],
+    abhyantara: 'Vivṛta (compound vowels)',
+    bahyaNoteEn: 'ए (अ+इ) and ऐ (आ+ए) unite throat resonance (kaṇṭha) with palatal fronting (tālu). Keep monophthongal ए distinct from wider diphthong ऐ.',
+    bahyaNoteHi: 'ए (अ+इ) तथा ऐ (आ+ए) कण्ठ और तालु — इन दो स्थानों के संयोग से उच्चरित होते हैं; शुद्ध दीर्घ ए तथा ऐ का भेद स्पष्ट रखें।',
+  },
+  {
+    id: 'kanthoshthya',
+    sthanaSa: 'कण्ठोष्ठ्यः',
+    sthanaIast: 'Kaṇṭhoṣṭhya (Throat + Lips)',
+    sthanaEn: 'Throat + Rounded Lips (Sandhyakṣara Vowels)',
+    sthanaHi: 'कण्ठ एवं ओष्ठ (सन्ध्यक्षर स्वर)',
+    sutraSa: 'ओदौतोः कण्ठोष्ठम्',
+    phonemes: ['ओ', 'औ'],
+    abhyantara: 'Vivṛta (compound vowels)',
+    bahyaNoteEn: 'ओ (अ+उ) and औ (आ+ओ) combine glottal-velar onset at kaṇṭha with firm lip rounding at oṣṭha.',
+    bahyaNoteHi: 'ओ (अ+उ) तथा औ (आ+ओ) कण्ठ और गोल किए हुए ओष्ठों के संयोग से उच्चरित होते हैं।',
+  },
+];
+
+export interface ContrastivePairItem {
+  id: string;
+  labelEn: string;
+  labelHi: string;
+  firstDeva: string;
+  firstIast: string;
+  firstSthanaSa: string;
+  secondDeva: string;
+  secondIast: string;
+  secondSthanaSa: string;
+  noteEn: string;
+  noteHi: string;
+}
+
+export const CONTRASTIVE_MINIMAL_PAIRS: ContrastivePairItem[] = [
+  {
+    id: 'pair-sh-s',
+    labelEn: 'Palatal श vs Dental स',
+    labelHi: 'तालव्य श बनाम दन्त्य स',
+    firstDeva: 'शरः',
+    firstIast: 'śaraḥ (arrow)',
+    firstSthanaSa: 'तालु',
+    secondDeva: 'सरः',
+    secondIast: 'saraḥ (lake)',
+    secondSthanaSa: 'दन्त',
+    noteEn: 'Raise the tongue blade to the hard palate for श (śa); touch the upper teeth tip cleanly for स (sa).',
+    noteHi: 'श के लिए जिह्वा-मध्य को तालु से समीप रखें; स के लिए जिह्वाग्र को ऊपरी दाँतों के मूल से लगाएँ।',
+  },
+  {
+    id: 'pair-sh-retro',
+    labelEn: 'Palatal श vs Retroflex ष',
+    labelHi: 'तालव्य श बनाम मूर्धन्य ष',
+    firstDeva: 'शट',
+    firstIast: 'śaṭa',
+    firstSthanaSa: 'तालु',
+    secondDeva: 'षट्',
+    secondIast: 'ṣaṭ (six)',
+    secondSthanaSa: 'मूर्धा',
+    noteEn: 'Curl the tongue tip slightly back to the cerebral roof for ष (ṣa) rather than merging it into श.',
+    noteHi: 'ष के उच्चारण में जिह्वाग्र को किञ्चित् मोड़कर मूर्धा से उच्चरित करें; इसे श की भाँति न बोलें।',
+  },
+  {
+    id: 'pair-v-b',
+    labelEn: 'Labiodental व vs Bilabial ब',
+    labelHi: 'दन्तोष्ठ्य व बनाम ओष्ठ्य ब',
+    firstDeva: 'वनम्',
+    firstIast: 'vanam (forest)',
+    firstSthanaSa: 'दन्तोष्ठ',
+    secondDeva: 'बलम्',
+    secondIast: 'balam (strength)',
+    secondSthanaSa: 'ओष्ठ',
+    noteEn: 'Upper teeth lightly graze lower lip for व (va), whereas both lips close completely for ब (ba).',
+    noteHi: 'व में ऊपरी दाँत निचले होंठ को स्पर्श करते हैं; ब में दोनों होंठ पूर्णतः मिलते हैं।',
+  },
+  {
+    id: 'pair-t-retro',
+    labelEn: 'Dental त vs Retroflex ट',
+    labelHi: 'दन्त्य त बनाम मूर्धन्य ट',
+    firstDeva: 'तातः',
+    firstIast: 'tātaḥ (father)',
+    firstSthanaSa: 'दन्त',
+    secondDeva: 'टङ्कः',
+    secondIast: 'ṭaṅkaḥ (chisel)',
+    secondSthanaSa: 'मूर्धा',
+    noteEn: 'Keep त strictly on upper teeth; curl tongue tip back to roof for crisp ट.',
+    noteHi: 'त को शुद्ध दन्त-मूल से और ट को मूर्धा पर जिह्वा मोड़कर बोलें।',
+  },
+  {
+    id: 'pair-e-ai',
+    labelEn: 'Kaṇṭhatālavya ए vs ऐ',
+    labelHi: 'कण्ठतालव्य ए बनाम ऐ',
+    firstDeva: 'एकम्',
+    firstIast: 'ekam (one)',
+    firstSthanaSa: 'कण्ठतालु',
+    secondDeva: 'ऐक्यम्',
+    secondIast: 'aikyam (unity)',
+    secondSthanaSa: 'कण्ठतालु',
+    noteEn: 'Steady pure ए [eː] vs open-onset diphthong ऐ [aːi] — both articulated at throat + palate.',
+    noteHi: 'शुद्ध एकरूप ए और कण्ठ-विस्तृत ऐ के भेद का अभ्यास करें (एदैतोः कण्ठतालु)।',
+  },
+  {
+    id: 'pair-o-au',
+    labelEn: 'Kaṇṭhoṣṭhya ओ vs औ',
+    labelHi: 'कण्ठोष्ठ्य ओ बनाम औ',
+    firstDeva: 'ओजः',
+    firstIast: 'ojaḥ (vitality)',
+    firstSthanaSa: 'कण्ठोष्ठ',
+    secondDeva: 'औषधम्',
+    secondIast: 'auṣadham (medicine)',
+    secondSthanaSa: 'कण्ठोष्ठ',
+    noteEn: 'Pure rounded ओ [oː] vs open-onset diphthong औ [aːu] — both combining throat + rounded lips.',
+    noteHi: 'शुद्ध ओ तथा कण्ठ-विस्तृत औ का उच्चारण कण्ठ व गोल ओष्ठ से करें (ओदौतोः कण्ठोष्ठम्)।',
+  },
+  {
+    id: 'pair-k-kh',
+    labelEn: 'Alpaprāṇa क vs Mahāprāṇa ख',
+    labelHi: 'अल्पप्राण क बनाम महाप्राण ख',
+    firstDeva: 'कलः',
+    firstIast: 'kalaḥ (soft tone)',
+    firstSthanaSa: 'कण्ठ (अल्पप्राण)',
+    secondDeva: 'खलः',
+    secondIast: 'khalaḥ (wicked)',
+    secondSthanaSa: 'कण्ठ (महाप्राण)',
+    noteEn: 'Control breath burst: unaspirated क (Alpaprāṇa) vs strong breathy release ख (Mahāprāṇa).',
+    noteHi: 'क अल्पप्राण (कम श्वास) और ख महाप्राण (सबल श्वास) के प्राण-वायु अन्तर को सुनें।',
+  },
 ];
 
 export function computePratyahara(input: string): PratyaharaResult {

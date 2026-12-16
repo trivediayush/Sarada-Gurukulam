@@ -69,6 +69,25 @@ export class LocalFallbackRepository
     return resetRecord;
   }
 
+  async resetWeeksFrom(
+    userUid: string,
+    fromWeekNumber: number,
+    cascade = true,
+  ): Promise<WeekProgressRecord[]> {
+    await this.resetWeekProgress(userUid, fromWeekNumber);
+    if (cascade) {
+      const userMap = this.progress.get(userUid);
+      if (userMap) {
+        for (const key of Array.from(userMap.keys())) {
+          if (key > fromWeekNumber) {
+            userMap.delete(key);
+          }
+        }
+      }
+    }
+    return this.getAllWeekProgress(userUid);
+  }
+
   async getDinacharya(userUid: string, dateIso: string): Promise<DinacharyaRecord> {
     return (
       this.dinacharya.get(`${userUid}:${dateIso}`) ?? {

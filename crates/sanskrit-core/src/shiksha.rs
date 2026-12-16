@@ -231,6 +231,38 @@ pub fn diagnose_hindi_interference(expected_deva: &str, actual_deva: &str) -> Ve
     diags
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SthanaSpec {
+    pub id: String,
+    pub sthana_sa: String,
+    pub sutra_sa: String,
+    pub phonemes: Vec<String>,
+}
+
+/// Returns all 8 Pāṇinīya Śikṣā places of articulation, including compound
+/// Kaṇṭhatālavya (एदैतोः कण्ठतालु) and Kaṇṭhoṣṭhya (ओदौतोः कण्ठोष्ठम्).
+pub fn uccarana_sthanas() -> Vec<SthanaSpec> {
+    let raw: &[(&str, &str, &str, &[&str])] = &[
+        ("kantha", "कण्ठ्यः", "अकुहविसर्जनीयानां कण्ठः", &["अ", "आ", "क्", "ख्", "ग्", "घ्", "ङ्", "ह्", "ः"]),
+        ("talu", "तालव्यः", "इचुयशानां तालु", &["इ", "ई", "च्", "छ्", "ज्", "झ्", "ञ्", "य्", "श्"]),
+        ("murdhan", "मूर्धन्यः", "ऋटुरषाणां मूर्धा", &["ऋ", "ॠ", "ट्", "ठ्", "ड्", "ढ्", "ण्", "र्", "ष्"]),
+        ("danta", "दन्त्यः", "ऌतुलसानां दन्ताः", &["ऌ", "त्", "थ्", "द्", "ध्", "न्", "ल्", "स्"]),
+        ("oshtha", "ओष्ठ्यः", "उपूपध्मानीयानामोष्ठौ", &["उ", "ऊ", "प्", "फ्", "ब्", "भ्", "म्"]),
+        ("dantoshtha", "दन्तोष्ठ्यः / नासिका", "वकारस्य दन्तोष्ठम् · ञमङणनानां नासिका च", &["व्", "ङ्", "ञ्", "ण्", "न्", "म्", "ं"]),
+        ("kanthatalavya", "कण्ठतालव्यः", "एदैतोः कण्ठतालु", &["ए", "ऐ"]),
+        ("kanthoshthya", "कण्ठोष्ठ्यः", "ओदौतोः कण्ठोष्ठम्", &["ओ", "औ"]),
+    ];
+
+    raw.iter()
+        .map(|(id, sa, sutra, phones)| SthanaSpec {
+            id: (*id).to_string(),
+            sthana_sa: (*sa).to_string(),
+            sutra_sa: (*sutra).to_string(),
+            phonemes: phones.iter().map(|p| (*p).to_string()).collect(),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -244,6 +276,14 @@ mod tests {
         let yan = compute_pratyahara("यण्");
         assert!(yan.valid);
         assert_eq!(yan.phonemes_slp1, vec!["y", "v", "r", "l"]);
+    }
+
+    #[test]
+    fn includes_compound_sthanas_for_sandhyaksharas() {
+        let sthanas = uccarana_sthanas();
+        assert_eq!(sthanas.len(), 8);
+        assert!(sthanas.iter().any(|s| s.id == "kanthatalavya" && s.phonemes.contains(&"ए".to_string())));
+        assert!(sthanas.iter().any(|s| s.id == "kanthoshthya" && s.phonemes.contains(&"औ".to_string())));
     }
 
     #[test]

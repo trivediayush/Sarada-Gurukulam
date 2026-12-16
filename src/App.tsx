@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { MediumProvider } from './context/MediumContext';
+import { MediumProvider, useMedium } from './context/MediumContext';
 import { StudyStoreProvider, useStudyStore } from './context/AuthContext';
 import { type CurriculumWeek } from './data/curriculum52';
 import {
@@ -20,15 +20,29 @@ import { AmarakoshaDeck } from './components/AmarakoshaDeck';
 import { SikshaLipiStudio } from './components/SikshaLipiStudio';
 import { StartingGuideModal } from './components/StartingGuideModal';
 
-const GUIDE_SEEN_KEY = 'sharada_gurukulam_guide_seen_v1';
+import {
+  getScopedStorageKeys,
+  LEGACY_GUIDE_SEEN_KEY,
+  LEGACY_PROGRESS_KEY,
+  readScopedJson,
+} from './utils/storageScope';
 
-function shouldShowGuideInitially(): boolean {
+function shouldShowGuideInitially(uid: string | null): boolean {
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') return false;
-    if (window.localStorage.getItem(GUIDE_SEEN_KEY) === '1') return false;
-    const rawProgress = window.localStorage.getItem('sharada_gurukulam_progress_v1');
-    if (rawProgress && rawProgress !== '{}') return false;
+    const keys = getScopedStorageKeys(uid);
+    const seen =
+      window.localStorage.getItem(keys.guideSeen) === '1' ||
+      (uid === null && window.localStorage.getItem(LEGACY_GUIDE_SEEN_KEY) === '1');
+    if (seen) return false;
+    const prog = readScopedJson<Record<string, unknown>>(
+      window.localStorage,
+      keys.progress,
+      {},
+      LEGACY_PROGRESS_KEY,
+    );
+    if (Object.keys(prog).length > 0) return false;
     return true;
   } catch {
     return false;
@@ -36,14 +50,20 @@ function shouldShowGuideInitially(): boolean {
 }
 
 function GurukulWorkspace() {
-  const { weekProgress } = useStudyStore();
+  const { user, weekProgress } = useStudyStore();
+  const { isSwitching } = useMedium();
+  const activeUid = user?.uid ?? null;
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('syllabus');
-  const [showGuide, setShowGuide] = useState<boolean>(shouldShowGuideInitially);
+  const [showGuide, setShowGuide] = useState<boolean>(() => shouldShowGuideInitially(null));
   const [selectedWeekState, setSelectedWeekState] = useState<{
     weekNumber: number;
     mode: 'pathasara' | 'abhyasa';
   } | null>(null);
   const [weeks, setWeeks] = useState<CurriculumWeek[]>(ENRICHED_CURRICULUM_52_WEEKS);
+
+  useEffect(() => {
+    setShowGuide(shouldShowGuideInitially(activeUid));
+  }, [activeUid]);
 
   useEffect(() => {
     let active = true;
@@ -84,7 +104,8 @@ function GurukulWorkspace() {
   const handleCloseGuide = () => {
     setShowGuide(false);
     try {
-      window.localStorage.setItem(GUIDE_SEEN_KEY, '1');
+      const keys = getScopedStorageKeys(activeUid);
+      window.localStorage.setItem(keys.guideSeen, '1');
     } catch {
       // Ignore storage errors
     }
@@ -113,7 +134,10 @@ function GurukulWorkspace() {
         />
 
         {/* Zone 2 + Zone 3 Container */}
-        <div className="flex-1 min-w-0 flex flex-col xl:flex-row gap-6 px-4 py-6 sm:px-6 lg:px-8">
+        <div
+          data-switching={isSwitching ? 'true' : 'false'}
+          className="medium-smooth-surface flex-1 min-w-0 flex flex-col xl:flex-row gap-6 px-4 py-6 sm:px-6 lg:px-8"
+        >
           {/* Zone 2: Fluid Center Progression Path / Studio Stage */}
           <main className="flex-1 min-w-0">
             <motion.div

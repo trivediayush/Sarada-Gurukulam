@@ -102,49 +102,88 @@ export function validateSutraRecall(
 }
 
 /**
- * FSRS retention scheduler snapped to disciplined Gurukul intervals: 1d, 3d, 7d, 21d, 60d, 180d.
+ * Computes FSRS-4.5 retrievability R(t, S) = (1 + t / (9 * S))^(-1).
+ */
+export function computeRetrievability(elapsedDays: number, stability: number): number {
+  const s = Math.max(0.1, stability);
+  const t = Math.max(0, elapsedDays);
+  return 1 / (1 + t / (9 * s));
+}
+
+/**
+ * FSRS-4.5 retention scheduler computing genuine retrievability R(t, S),
+ * mean-reverted difficulty D', and recall/lapse stability updates (S'_r / S'_f),
+ * mapped onto the disciplined Gurukul intervals: 1d, 3d, 7d, 21d, 60d, 180d.
  * rating: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy.
  */
 export function scheduleFsrs(
   current: FsrsState,
   rating: 1 | 2 | 3 | 4,
   recallLatencyMs = 3000,
+  elapsedDays = Math.max(1, current.intervalDays),
 ): FsrsState {
-  const latencyFactor = recallLatencyMs <= 3500 ? 1.1 : recallLatencyMs <= 9000 ? 1.0 : 0.88;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const latencyMod = recallLatencyMs <= 3500 ? 1.05 : recallLatencyMs <= 9000 ? 1.0 : 0.9;
 
-  let nextStability = current.stability;
-  let nextDifficulty = current.difficulty;
+  // FSRS-4.5 canonical weights
+  const w4 = 5.0; // Initial difficulty target (Good)
+  const w6 = 0.85; // Difficulty delta per rating step from 3
+  const w7 = 0.05; // Mean reversion rate toward D0
+  const w8 = 1.54; // Recall stability log factor
+  const w9 = 0.14; // Stability decay exponent
+  const w10 = 0.94; // Retrievability gain factor
+  const w11 = 1.94; // Lapse stability factor
+  const w12 = 0.11; // Lapse difficulty exponent
+  const w13 = 0.29; // Lapse prior-stability exponent
+  const w14 = 1.94; // Lapse retrievability gain
+  const w15 = 0.29; // Hard penalty
+  const w16 = 2.6; // Easy bonus
+
+  const s = Math.max(0.5, current.stability);
+  const d = clamp(current.difficulty, 1.0, 10.0);
+  const r = computeRetrievability(elapsedDays, s);
+
+  // Mean-reverted difficulty update
+  const nextDifficulty = clamp(w7 * w4 + (1 - w7) * (d - w6 * (rating - 3)), 1.0, 10.0);
+
+  let nextStability = s;
   let nextReps = current.reps;
   let nextLapses = current.lapses;
 
   if (rating === 1) {
-    nextStability = 1.0;
-    nextDifficulty = clamp(current.difficulty + 0.85, 1.0, 10.0);
+    const lapseStability =
+      w11 *
+      Math.pow(nextDifficulty, -w12) *
+      (Math.pow(s + 1, w13) - 1) *
+      Math.exp((1 - r) * w14);
+    nextStability = clamp(Math.min(s, Math.max(0.8, lapseStability)), 0.8, 180.0);
     nextReps = 0;
     nextLapses = current.lapses + 1;
-  } else if (rating === 2) {
-    nextStability = clamp(current.stability * 1.45 * latencyFactor, 1.0, 180.0);
-    nextDifficulty = clamp(current.difficulty + 0.3, 1.0, 10.0);
-    nextReps = current.reps + 1;
-  } else if (rating === 3) {
-    nextStability = clamp(current.stability * 2.6 * latencyFactor, 3.0, 180.0);
-    nextDifficulty = clamp(current.difficulty - 0.1, 1.0, 10.0);
-    nextReps = current.reps + 1;
   } else {
-    nextStability = clamp(current.stability * 3.4 * latencyFactor, 7.0, 180.0);
-    nextDifficulty = clamp(current.difficulty - 0.4, 1.0, 10.0);
+    const ratingPenaltyOrBonus = rating === 2 ? w15 : rating === 4 ? w16 : 1.0;
+    const growth =
+      Math.exp(w8) *
+      (11 - nextDifficulty) *
+      Math.pow(s, -w9) *
+      (Math.exp((1 - r) * w10) - 1) *
+      ratingPenaltyOrBonus *
+      latencyMod;
+    nextStability = clamp(s * (1 + growth), 1.0, 180.0);
     nextReps = current.reps + 1;
   }
 
   const ladder = [1, 3, 7, 21, 60, 180];
   let intervalDays = ladder[0];
-  let bestDist = Infinity;
-  for (const d of ladder) {
-    const dist = Math.abs(d - Math.round(nextStability));
-    if (dist < bestDist) {
-      bestDist = dist;
-      intervalDays = d;
+  if (rating === 1) {
+    intervalDays = 1;
+  } else {
+    let bestDist = Infinity;
+    for (const step of ladder) {
+      const dist = Math.abs(step - Math.round(nextStability));
+      if (dist < bestDist) {
+        bestDist = dist;
+        intervalDays = step;
+      }
     }
   }
 

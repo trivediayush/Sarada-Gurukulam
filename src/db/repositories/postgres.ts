@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import { db } from '../index.ts';
 import { curriculumWeeks, dinacharyaLogs, srsCards, userWeekProgress, users } from '../schema.ts';
 import type { CurriculumWeek } from '../../data/curriculum52.ts';
@@ -228,6 +228,30 @@ export class PostgresProgressRepository implements IProgressRepository {
     } catch (error) {
       console.error('PostgresProgressRepository.resetWeekProgress failed:', error);
       throw new Error('Failed to reset week progress.', { cause: error });
+    }
+  }
+
+  async resetWeeksFrom(
+    userUid: string,
+    fromWeekNumber: number,
+    cascade = true,
+  ): Promise<WeekProgressRecord[]> {
+    try {
+      await this.resetWeekProgress(userUid, fromWeekNumber);
+      if (cascade) {
+        await db
+          .delete(userWeekProgress)
+          .where(
+            and(
+              eq(userWeekProgress.userUid, userUid),
+              gt(userWeekProgress.weekNumber, fromWeekNumber),
+            ),
+          );
+      }
+      return await this.getAllWeekProgress(userUid);
+    } catch (error) {
+      console.error('PostgresProgressRepository.resetWeeksFrom failed:', error);
+      throw new Error('Failed to cascade reset week progress.', { cause: error });
     }
   }
 

@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Volume2 } from 'lucide-react';
 import { useMedium } from '../context/MediumContext';
-import { UCCARANA_STHANAS, diagnoseHindiInterference } from '../engine/shiksha';
+import {
+  CONTRASTIVE_MINIMAL_PAIRS,
+  UCCARANA_STHANAS,
+  diagnoseHindiInterference,
+} from '../engine/shiksha';
 import { phoneticToDevanagari, transliterate } from '../engine/transliterate';
+import { playMinimalPairContrast, playPhonemeAudio } from '../utils/audioChant';
 import { DevanagariWritingLab } from './DevanagariWritingLab';
 import { PronunciationLab } from './PronunciationLab';
 import { SPRING_BOUNCY, SPRING_SNAPPY } from '../utils/motionPresets';
@@ -19,17 +24,23 @@ interface TractPoint {
 }
 
 const TRACT_POINTS: TractPoint[] = [
-  { id: 'dantoshtha', cx: 112, cy: 110, labelX: 28, labelY: 96, shortSa: 'नासिका / दन्तोष्ठ', shortEn: 'Nasal / Labiodental' },
+  { id: 'dantoshtha', cx: 112, cy: 110, labelX: 20, labelY: 96, shortSa: 'नासिका / दन्तोष्ठ', shortEn: 'Nasal / Labiodental' },
   { id: 'murdhan', cx: 192, cy: 132, labelX: 222, labelY: 108, shortSa: 'मूर्धा', shortEn: 'Mūrdhā (Retroflex)' },
-  { id: 'talu', cx: 226, cy: 156, labelX: 254, labelY: 148, shortSa: 'तालु', shortEn: 'Tālu (Palatal)' },
-  { id: 'danta', cx: 138, cy: 162, labelX: 24, labelY: 158, shortSa: 'दन्त', shortEn: 'Danta (Dental)' },
-  { id: 'oshtha', cx: 108, cy: 184, labelX: 24, labelY: 204, shortSa: 'ओष्ठ', shortEn: 'Oṣṭha (Labial)' },
+  { id: 'talu', cx: 226, cy: 156, labelX: 262, labelY: 146, shortSa: 'तालु', shortEn: 'Tālu (Palatal)' },
+  { id: 'danta', cx: 138, cy: 162, labelX: 16, labelY: 158, shortSa: 'दन्त', shortEn: 'Danta (Dental)' },
+  { id: 'oshtha', cx: 108, cy: 184, labelX: 16, labelY: 204, shortSa: 'ओष्ठ', shortEn: 'Oṣṭha (Labial)' },
+  { id: 'kanthatalavya', cx: 238, cy: 192, labelX: 266, labelY: 192, shortSa: 'कण्ठतालु', shortEn: 'Kaṇṭha + Tālu (ए, ऐ)' },
+  { id: 'kanthoshthya', cx: 174, cy: 214, labelX: 16, labelY: 250, shortSa: 'कण्ठोष्ठ', shortEn: 'Kaṇṭha + Oṣṭha (ओ, औ)' },
   { id: 'kantha', cx: 244, cy: 232, labelX: 266, labelY: 238, shortSa: 'कण्ठः', shortEn: 'Kaṇṭha (Velar/Throat)' },
 ];
 
 export const SikshaLipiStudio: React.FC = () => {
-  const { medium, t } = useMedium();
+  const { medium, showIast, t } = useMedium();
   const [selectedSthanaId, setSelectedSthanaId] = useState<string>('kantha');
+  const [playingPhoneme, setPlayingPhoneme] = useState<string | null>(null);
+  const [activePairState, setActivePairState] = useState<{ id: string; step: 1 | 2 | 0 } | null>(
+    null,
+  );
 
   const [imeRaw, setImeRaw] = useState('shaaradaa gurukulam · satyaM vada dharmaM cara');
   const imeDeva = phoneticToDevanagari(imeRaw);
@@ -42,6 +53,13 @@ export const SikshaLipiStudio: React.FC = () => {
 
   const activeSthana =
     UCCARANA_STHANAS.find((s) => s.id === selectedSthanaId) ?? UCCARANA_STHANAS[0];
+
+  const handlePlayPhoneme = (ph: string) => {
+    setPlayingPhoneme(ph);
+    playPhonemeAudio(ph, () => {
+      setPlayingPhoneme((curr) => (curr === ph ? null : curr));
+    });
+  };
 
   return (
     <section className="space-y-6">
@@ -176,6 +194,28 @@ export const SikshaLipiStudio: React.FC = () => {
                 pointerEvents="none"
               />
 
+              {/* Compound articulation connector paths when Kaṇṭhatālavya / Kaṇṭhoṣṭhya active */}
+              {selectedSthanaId === 'kanthatalavya' && (
+                <path
+                  d="M244 232 Q238 194 226 156"
+                  fill="none"
+                  stroke="#EA580C"
+                  strokeWidth="3"
+                  strokeDasharray="5 3"
+                  pointerEvents="none"
+                />
+              )}
+              {selectedSthanaId === 'kanthoshthya' && (
+                <path
+                  d="M244 232 Q174 218 108 184"
+                  fill="none"
+                  stroke="#EA580C"
+                  strokeWidth="3"
+                  strokeDasharray="5 3"
+                  pointerEvents="none"
+                />
+              )}
+
               {/* Interactive Articulation Nodes */}
               {TRACT_POINTS.map((pt) => {
                 const active = selectedSthanaId === pt.id;
@@ -262,23 +302,41 @@ export const SikshaLipiStudio: React.FC = () => {
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-[#475569]">
-                  {medium === 'hi' ? 'इस स्थान के वर्णाः' : 'Articulated Phonemes'}
-                </p>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#475569]">
+                    {medium === 'hi'
+                      ? 'इस स्थान के वर्णाः (ध्वनि सुनने हेतु क्लिक करें)'
+                      : 'Articulated Phonemes (Click any tile to hear formant sound)'}
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {activeSthana.phonemes.map((ph, idx) => (
-                    <motion.span
-                      key={ph}
-                      initial={{ opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ ...SPRING_BOUNCY, delay: Math.min(idx * 0.025, 0.2) }}
-                      whileHover={{ y: -2, scale: 1.06 }}
-                      className="rounded-xl bg-white border border-[#C4B5FD] border-b-2 border-b-[#7C3AED] px-3 py-1.5 font-deva-mula text-xl font-bold text-[#0F172A] shadow-2xs"
-                    >
-                      {ph}
-                    </motion.span>
-                  ))}
+                  {activeSthana.phonemes.map((ph, idx) => {
+                    const isPlaying = playingPhoneme === ph;
+                    return (
+                      <motion.button
+                        key={ph}
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.85 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ ...SPRING_BOUNCY, delay: Math.min(idx * 0.02, 0.16) }}
+                        whileHover={{ y: -2, scale: 1.06 }}
+                        whileTap={{ scale: 0.94 }}
+                        onClick={() => handlePlayPhoneme(ph)}
+                        aria-label={`Play Sanskrit sound ${ph}`}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border border-b-2 px-3 py-1.5 font-deva-mula text-xl font-bold shadow-2xs transition-colors ${
+                          isPlaying
+                            ? 'border-[#EA580C] border-b-[#9A3412] bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] text-[#C2410C]'
+                            : 'border-[#C4B5FD] border-b-[#7C3AED] bg-white text-[#0F172A] hover:border-[#8B5CF6] hover:bg-[#F5F3FF]/60'
+                        }`}
+                      >
+                        <span>{ph}</span>
+                        <Volume2
+                          className={`w-3.5 h-3.5 ${isPlaying ? 'text-[#EA580C]' : 'text-[#7C3AED]'}`}
+                        />
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -290,6 +348,106 @@ export const SikshaLipiStudio: React.FC = () => {
                 {medium === 'hi' ? activeSthana.bahyaNoteHi : activeSthana.bahyaNoteEn}
               </p>
           </motion.div>
+        </div>
+      </div>
+
+      {/* Contrastive Minimal-Pair Phonetic Drill */}
+      <div className="rounded-2xl bg-white border border-[#99F6E4] border-b-2 border-b-[#0D9488] p-5 sm:p-6 space-y-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+          <div>
+            <h2 className="text-base font-extrabold text-[#0F766E]">
+              {medium === 'hi'
+                ? 'विरोधी वर्ण-युगल श्रवण अभ्यासः (श/ष/स · व/ब · ए/ऐ · ओ/औ)'
+                : 'Contrastive Minimal-Pair Audio Drills (Ś/Ṣ/S · V/B · E/Ai · O/Au · K/Kh)'}
+            </h2>
+            <p className="text-xs text-[#475569]">
+              {medium === 'hi'
+                ? 'प्रत्येक युगल को सुनकर उच्चारण-स्थान एवं प्राण-वायु का अन्तर पहचानें।'
+                : 'Compare Sanskrit minimal pairs side by side to master Hindi-interference contrasts and compound diphthongs.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {CONTRASTIVE_MINIMAL_PAIRS.map((pair) => {
+            const isFirst = activePairState?.id === pair.id && activePairState.step === 1;
+            const isSecond = activePairState?.id === pair.id && activePairState.step === 2;
+            return (
+              <div
+                key={pair.id}
+                className="rounded-xl border border-[#CBD5E1] bg-gradient-to-br from-[#F8FAFC] to-[#F0FDFA]/50 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#0F172A]">
+                    {medium === 'hi' ? pair.labelHi : pair.labelEn}
+                  </span>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => {
+                      playMinimalPairContrast(pair.firstDeva, pair.secondDeva, (step) => {
+                        setActivePairState(step === 0 ? null : { id: pair.id, step });
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0F766E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0D9488]"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{medium === 'hi' ? 'तुलना सुनें' : 'Hear Pair'}</span>
+                  </motion.button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayPhoneme(pair.firstDeva)}
+                    className={`rounded-lg border p-2 text-left transition-colors ${
+                      isFirst
+                        ? 'border-[#EA580C] bg-[#FFF7ED]'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#99F6E4]'
+                    }`}
+                  >
+                    <span className="block font-deva-mula text-lg font-bold text-[#0F172A]">
+                      {pair.firstDeva}
+                    </span>
+                    <span className="block font-code text-[10px] font-bold text-[#0F766E]">
+                      {pair.firstSthanaSa}
+                    </span>
+                    {showIast && (
+                      <span className="block text-[11px] italic text-[#475569]">
+                        {pair.firstIast}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handlePlayPhoneme(pair.secondDeva)}
+                    className={`rounded-lg border p-2 text-left transition-colors ${
+                      isSecond
+                        ? 'border-[#EA580C] bg-[#FFF7ED]'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#99F6E4]'
+                    }`}
+                  >
+                    <span className="block font-deva-mula text-lg font-bold text-[#0F172A]">
+                      {pair.secondDeva}
+                    </span>
+                    <span className="block font-code text-[10px] font-bold text-[#1D4ED8]">
+                      {pair.secondSthanaSa}
+                    </span>
+                    {showIast && (
+                      <span className="block text-[11px] italic text-[#475569]">
+                        {pair.secondIast}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                <p className={`text-xs leading-snug text-[#475569] ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}>
+                  {medium === 'hi' ? pair.noteHi : pair.noteEn}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
 

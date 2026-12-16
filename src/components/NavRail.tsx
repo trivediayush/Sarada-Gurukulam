@@ -16,6 +16,7 @@ import {
 import { useMedium } from '../context/MediumContext';
 import { useStudyStore } from '../context/AuthContext';
 import { SPRING_SNAPPY } from '../utils/motionPresets';
+import { MediumSwitchPill } from './MediumSwitchPill';
 import { SharadaYantraIcon } from './YantraIcons';
 
 export type WorkspaceTab =
@@ -121,9 +122,17 @@ const NAV_ITEMS: NavItemConfig[] = [
 ];
 
 export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpenGuide }) => {
-  const { medium, setMedium, showIast, toggleIast } = useMedium();
-  const { user, authBusy, authNotice, clearAuthNotice, signInWithGoogle, signOutUser } =
-    useStudyStore();
+  const { medium, isSwitching, showIast, toggleIast } = useMedium();
+  const {
+    user,
+    authBusy,
+    authNotice,
+    clearAuthNotice,
+    syncError,
+    clearSyncError,
+    signInWithGoogle,
+    signOutUser,
+  } = useStudyStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSelect = (tab: WorkspaceTab) => {
@@ -131,7 +140,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
     setMobileOpen(false);
   };
 
-  const renderUtilityControls = (scope: 'desktop' | 'mobile') => (
+  const renderUtilityControls = () => (
     <div className="space-y-3 border-t border-[#E2E8F0]/90 pt-4">
       <motion.button
         type="button"
@@ -145,41 +154,16 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
         className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#14B8A6]/40 border-b-2 border-b-[#0D9488] bg-gradient-to-r from-[#F0FDFA] via-[#E0F2FE] to-[#F0FDFA] px-3 py-2 text-xs font-extrabold text-[#0F766E] hover:from-[#CCFBF1] hover:to-[#BAE6FD] shadow-2xs transition-colors whitespace-nowrap"
       >
         <HelpCircle className="w-4 h-4 shrink-0 text-[#0D9488]" />
-        <span className={medium === 'hi' ? 'font-deva-tika' : 'font-ui'}>
+        <span
+          data-switching={isSwitching ? 'true' : 'false'}
+          className={`medium-smooth-surface ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}
+        >
           {medium === 'hi' ? 'प्रारम्भिक मार्गदर्शिका' : 'Start Guide'}
         </span>
       </motion.button>
 
-      {/* Segmented EN -> SA | HI -> SA Medium Switcher with spring thumb */}
-      <div
-        role="group"
-        aria-label="Instruction medium switcher"
-        className="relative grid grid-cols-2 gap-1 rounded-xl bg-[#EEF2FF] p-1 border border-[#C7D2FE]/80"
-      >
-        {(['en', 'hi'] as const).map((m) => {
-          const active = medium === m;
-          return (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMedium(m)}
-              aria-pressed={active}
-              className={`relative z-10 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                m === 'hi' ? 'font-deva-tika' : 'font-ui'
-              } ${active ? 'text-white' : 'text-[#475569] hover:text-[#0F172A]'}`}
-            >
-              {active && (
-                <motion.span
-                  layoutId={`medium-thumb-${scope}`}
-                  transition={SPRING_SNAPPY}
-                  className="absolute inset-0 -z-10 rounded-lg bg-gradient-to-r from-[#FF7A18] to-[#EA580C] shadow-xs"
-                />
-              )}
-              {m === 'en' ? 'EN → SA' : 'हिन्दी → SA'}
-            </button>
-          );
-        })}
-      </div>
+      {/* Zero-lag GPU-composited EN -> SA | HI -> SA Medium Switcher */}
+      <MediumSwitchPill variant="rail" ariaLabel="Instruction medium switcher" />
 
       {/* [IAST] toggle + Guest/Account Session */}
       <div className="flex items-center justify-between gap-2">
@@ -234,7 +218,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
       </p>
 
       <AnimatePresence>
-        {authNotice && (
+        {(authNotice || syncError) && (
           <motion.div
             initial={{ opacity: 0, y: -6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -244,12 +228,23 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
             className="flex items-start justify-between gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-2 text-[11px] leading-snug text-[#991B1B]"
           >
             <span className={medium === 'hi' ? 'font-deva-tika' : 'font-ui'}>
-              {medium === 'hi' ? authNotice.hi : authNotice.en}
+              {syncError
+                ? medium === 'hi'
+                  ? syncError.hi
+                  : syncError.en
+                : authNotice
+                  ? medium === 'hi'
+                    ? authNotice.hi
+                    : authNotice.en
+                  : ''}
             </span>
             <button
               type="button"
-              onClick={clearAuthNotice}
-              aria-label="Dismiss sign-in notice"
+              onClick={() => {
+                clearAuthNotice();
+                clearSyncError();
+              }}
+              aria-label="Dismiss notice"
               className="shrink-0 text-[#DC2626] hover:text-[#991B1B]"
             >
               <X className="w-3.5 h-3.5" />
@@ -263,56 +258,27 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
   return (
     <>
       {/* Mobile Compact Header (< lg) — strictly under 64px height */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-4 py-2.5 lg:hidden shadow-2xs">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-3.5 py-1.5 lg:hidden shadow-2xs">
         <button
           type="button"
           onClick={() => handleSelect('syllabus')}
-          className="flex items-center gap-2 text-left whitespace-nowrap shrink-0"
+          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF7A18] via-[#EA580C] to-[#D97706] text-white shadow-xs">
-            <SharadaYantraIcon className="w-5 h-5 text-white shrink-0" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D9381E] via-[#EA580C] to-[#D97706] text-[#FFFBEB] ring-1 ring-inset ring-[#FDE68A]/55 border-b-2 border-[#9A3412] shadow-xs">
+            <SharadaYantraIcon className="w-6 h-6 text-[#FFFBEB] shrink-0" />
           </div>
           <div className="leading-tight">
-            <span className="block font-deva-mula text-base font-bold text-[#0F172A] leading-none">
+            <span className="block font-deva-mula text-[17px] font-bold text-[#111827] leading-none">
               शारदा गुरुकुलम्
             </span>
-            <span className="block text-[11px] font-bold text-[#EA580C]">
+            <span className="block text-[11px] font-extrabold tracking-tight text-[#C2410C]">
               Śāradā Gurukulam
             </span>
           </div>
         </button>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div
-            role="group"
-            aria-label="Mobile medium switcher"
-            className="inline-flex rounded-lg bg-[#EEF2FF] p-0.5 border border-[#C7D2FE]"
-          >
-            <button
-              type="button"
-              onClick={() => setMedium('en')}
-              aria-pressed={medium === 'en'}
-              className={`rounded-md px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
-                medium === 'en'
-                  ? 'bg-gradient-to-r from-[#FF7A18] to-[#EA580C] text-white shadow-2xs'
-                  : 'text-[#475569]'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setMedium('hi')}
-              aria-pressed={medium === 'hi'}
-              className={`rounded-md px-2 py-1 font-deva-tika text-[11px] font-bold transition-colors whitespace-nowrap ${
-                medium === 'hi'
-                  ? 'bg-gradient-to-r from-[#FF7A18] to-[#EA580C] text-white shadow-2xs'
-                  : 'text-[#475569]'
-              }`}
-            >
-              हिन्दी
-            </button>
-          </div>
+          <MediumSwitchPill variant="compact" ariaLabel="Mobile medium switcher" />
 
           <motion.button
             type="button"
@@ -335,7 +301,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -14 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 top-[57px] bottom-0 z-40 overflow-y-auto bg-white/98 backdrop-blur-md px-4 py-5 border-t border-[#E2E8F0] lg:hidden"
+            className="fixed inset-x-0 top-[53px] bottom-0 z-40 overflow-y-auto bg-white/98 backdrop-blur-md px-4 py-5 border-t border-[#E2E8F0] lg:hidden"
           >
             <nav aria-label="Mobile Gurukul sections" className="space-y-1.5">
               {NAV_ITEMS.map((item) => {
@@ -369,7 +335,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
               })}
             </nav>
 
-            <div className="mt-6">{renderUtilityControls('mobile')}</div>
+            <div className="mt-6">{renderUtilityControls()}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -377,25 +343,25 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
       {/* Desktop Zone 1 — Slim Sticky Left Navigation Rail (232px) */}
       <aside className="hidden lg:flex lg:w-[234px] xl:w-[244px] shrink-0 flex-col justify-between sticky top-0 h-screen border-r border-[#E2E8F0]/90 bg-white/92 backdrop-blur-md px-4 py-5 shadow-[2px_0_24px_-12px_rgba(15,23,42,0.08)]">
         <div className="space-y-6">
-          {/* Vibrant Brand Emblem */}
+          {/* Authentic Sindūra-Suvarṇa Mudrā Brand Crest */}
           <button
             type="button"
             onClick={() => handleSelect('syllabus')}
-            className="flex items-center gap-2.5 px-1 text-left group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C]"
+            className="flex items-center gap-3 px-1 text-left group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C]"
           >
             <motion.div
-              whileHover={{ rotate: 18, scale: 1.08 }}
-              whileTap={{ scale: 0.94 }}
+              whileHover={{ scale: 1.05, y: -1 }}
+              whileTap={{ scale: 0.95 }}
               transition={SPRING_SNAPPY}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF7A18] via-[#EA580C] to-[#D97706] text-white shadow-md shadow-[#EA580C]/25 shrink-0"
+              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#D9381E] via-[#EA580C] to-[#D97706] text-[#FFFBEB] ring-1 ring-inset ring-[#FDE68A]/60 border-b-2 border-[#9A3412] shadow-sm shrink-0"
             >
-              <SharadaYantraIcon className="w-6 h-6 text-white" />
+              <SharadaYantraIcon className="w-8 h-8 text-[#FFFBEB]" />
             </motion.div>
             <div className="min-w-0">
-              <span className="block font-deva-mula text-[18px] font-bold text-[#0F172A] leading-tight truncate">
+              <span className="block font-deva-mula text-[19px] font-bold text-[#111827] leading-tight truncate">
                 शारदा गुरुकुलम्
               </span>
-              <span className="block text-[11px] font-extrabold tracking-tight bg-gradient-to-r from-[#EA580C] via-[#DB2777] to-[#4F46E5] bg-clip-text text-transparent truncate">
+              <span className="block text-[11px] font-extrabold tracking-wide text-[#C2410C] truncate">
                 Śāradā Gurukulam
               </span>
             </div>
@@ -422,6 +388,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
                   {isActive && (
                     <motion.span
                       layoutId="nav-active-pill"
+                      layoutDependency={activeTab}
                       transition={SPRING_SNAPPY}
                       aria-hidden="true"
                       className={`absolute inset-0 -z-10 rounded-xl ${item.activeBg} ring-1 ring-inset ${item.activeRing} shadow-2xs`}
@@ -434,7 +401,12 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
                   >
                     <Icon className="w-[17px] h-[17px] shrink-0" />
                   </span>
-                  <span className={`truncate ${medium === 'hi' ? 'font-deva-tika' : 'font-ui'}`}>
+                  <span
+                    data-switching={isSwitching ? 'true' : 'false'}
+                    className={`medium-smooth-surface truncate ${
+                      medium === 'hi' ? 'font-deva-tika' : 'font-ui'
+                    }`}
+                  >
                     {medium === 'hi' ? item.labelHi : item.labelEn}
                   </span>
                 </motion.button>
@@ -444,7 +416,7 @@ export const NavRail: React.FC<NavRailProps> = ({ activeTab, onSelectTab, onOpen
         </div>
 
         {/* Bottom Utility Block */}
-        {renderUtilityControls('desktop')}
+        {renderUtilityControls()}
       </aside>
     </>
   );

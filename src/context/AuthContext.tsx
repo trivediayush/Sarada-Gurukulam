@@ -2,6 +2,19 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase';
 import { useMedium } from './MediumContext';
+import type {
+  SanitizedExamQuestion,
+  StartExamResponse,
+  SubmitExamAnswerResponse,
+} from '../engine/examVerification';
+import {
+  getScopedStorageKeys,
+  LEGACY_DINACHARYA_KEY,
+  LEGACY_PROGRESS_KEY,
+  LEGACY_SRS_KEY,
+  readScopedJson,
+  writeScopedJson,
+} from '../utils/storageScope';
 
 export interface WeekProgressState {
   weekNumber: number;
@@ -33,27 +46,41 @@ export interface SrsCardState {
   dueAt: string;
 }
 
+export interface LocalizedNotice {
+  en: string;
+  hi: string;
+}
+
 interface StudyStoreContextValue {
   user: User | null;
+  isAuthenticated: boolean;
   authBusy: boolean;
-  authNotice: { en: string; hi: string } | null;
+  authNotice: LocalizedNotice | null;
   clearAuthNotice: () => void;
+  syncError: LocalizedNotice | null;
+  clearSyncError: () => void;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
   weekProgress: Record<number, WeekProgressState>;
   dinacharya: DinacharyaState;
   srsCards: Record<string, SrsCardState>;
+  markWeekGuidebookRead: (weekNumber: number) => Promise<void>;
   saveWeekProgress: (update: WeekProgressState) => Promise<void>;
-  resetWeekProgress: (weekNumber: number) => Promise<void>;
+  resetWeekProgress: (weekNumber: number, cascade?: boolean) => Promise<void>;
+  startAuthoritativeExam: (weekNumber: number) => Promise<StartExamResponse>;
+  submitAuthoritativeExamAnswer: (
+    weekNumber: number,
+    sessionId: string,
+    drillId: string,
+    candidate: string,
+  ) => Promise<SubmitExamAnswerResponse>;
   toggleDinacharyaBlock: (
     block: keyof Omit<DinacharyaState, 'dateIso'>,
   ) => Promise<void>;
   saveSrsCard: (card: SrsCardState) => Promise<void>;
 }
 
-const LOCAL_PROGRESS_KEY = 'sharada_gurukulam_progress_v1';
-const LOCAL_DINACHARYA_KEY = 'sharada_gurukulam_dinacharya_v1';
-const LOCAL_SRS_KEY = 'sharada_gurukulam_srs_v1';
+export type { SanitizedExamQuestion, StartExamResponse, SubmitExamAnswerResponse };
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -66,6 +93,35 @@ const defaultDinacharya = (): DinacharyaState => ({
   lekhanam: false,
 });
 
+function loadLocalScope(uid?: string | null): {
+  progress: Record<number, WeekProgressState>;
+  dinacharya: DinacharyaState;
+  srs: Record<string, SrsCardState>;
+} {
+  const storage = typeof window !== 'undefined' ? window.localStorage : null;
+  const keys = getScopedStorageKeys(uid);
+  const progress = readScopedJson<Record<number, WeekProgressState>>(
+    storage,
+    keys.progress,
+    {},
+    LEGACY_PROGRESS_KEY,
+  );
+  const loadedDina = readScopedJson<DinacharyaState>(
+    storage,
+    keys.dinacharya,
+    defaultDinacharya(),
+    LEGACY_DINACHARYA_KEY,
+  );
+  const dinacharya = loadedDina.dateIso === todayIso() ? loadedDina : defaultDinacharya();
+  const srs = readScopedJson<Record<string, SrsCardState>>(
+    storage,
+    keys.srs,
+    {},
+    LEGACY_SRS_KEY,
+  );
+  return { progress, dinacharya, srs };
+}
+
 const StudyStoreContext = createContext<StudyStoreContextValue | null>(null);
 
 export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -73,43 +129,34 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [user, setUser] = useState<User | null>(null);
   const [idToken, setIdToken] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
-  const [authNotice, setAuthNotice] = useState<{ en: string; hi: string } | null>(null);
+  const [authNotice, setAuthNotice] = useState<LocalizedNotice | null>(null);
+  const [syncError, setSyncError] = useState<LocalizedNotice | null>(null);
 
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
+  const clearSyncError = useCallback(() => setSyncError(null), []);
 
-  const [weekProgress, setWeekProgress] = useState<Record<number, WeekProgressState>>(() => {
-    try {
-      const raw = window.localStorage.getItem(LOCAL_PROGRESS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [weekProgress, setWeekProgress] = useState<Record<number, WeekProgressState>>(
+    () => loadLocalScope(null).progress,
+  );
+  const [dinacharya, setDinacharya] = useState<DinacharyaState>(
+    () => loadLocalScope(null).dinacharya,
+  );
+  const [srsCards, setSrsCards] = useState<Record<string, SrsCardState>>(
+    () => loadLocalScope(null).srs,
+  );
 
-  const [dinacharya, setDinacharya] = useState<DinacharyaState>(() => {
-    try {
-      const raw = window.localStorage.getItem(LOCAL_DINACHARYA_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as DinacharyaState;
-        if (parsed.dateIso === todayIso()) return parsed;
-      }
-    } catch {
-      // Ignore
-    }
-    return defaultDinacharya();
-  });
+  const activeUid = user?.uid ?? null;
 
-  const [srsCards, setSrsCards] = useState<Record<string, SrsCardState>>(() => {
-    try {
-      const raw = window.localStorage.getItem(LOCAL_SRS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  });
+  const persistProgressForUid = useCallback(
+    (uid: string | null, next: Record<number, WeekProgressState>) => {
+      const keys = getScopedStorageKeys(uid);
+      writeScopedJson(typeof window !== 'undefined' ? window.localStorage : null, keys.progress, next);
+    },
+    [],
+  );
 
   const hydrateFromServer = useCallback(
-    async (token: string) => {
+    async (token: string, uid: string) => {
       try {
         const headers = { Authorization: `Bearer ${token}` };
         const [meRes, progRes] = await Promise.all([
@@ -122,26 +169,47 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           if (profile?.preferredMedium === 'en' || profile?.preferredMedium === 'hi') {
             setMedium(profile.preferredMedium);
           }
+        } else {
+          setSyncError({
+            en: 'Could not load your cloud scholar profile; using your cached account ledger.',
+            hi: 'क्लाउड छात्र-प्रोफ़ाइल लोड नहीं हो सकी; इस खाते का स्थानीय विवरण दिखाया जा रहा है।',
+          });
         }
 
         if (progRes.ok) {
           const data = await progRes.json();
+          const storage = typeof window !== 'undefined' ? window.localStorage : null;
+          const keys = getScopedStorageKeys(uid);
+
+          // Authoritatively replace React state & uid-scoped cache from server truth (no guest leakage)
           if (Array.isArray(data.weeks)) {
             const map: Record<number, WeekProgressState> = {};
             for (const w of data.weeks) map[w.weekNumber] = w;
-            setWeekProgress((prev) => ({ ...prev, ...map }));
+            setWeekProgress(map);
+            writeScopedJson(storage, keys.progress, map);
           }
           if (data.dinacharya) {
             setDinacharya(data.dinacharya);
+            writeScopedJson(storage, keys.dinacharya, data.dinacharya);
           }
           if (Array.isArray(data.srsCards)) {
             const cardMap: Record<string, SrsCardState> = {};
             for (const c of data.srsCards) cardMap[c.cardKey] = c;
-            setSrsCards((prev) => ({ ...prev, ...cardMap }));
+            setSrsCards(cardMap);
+            writeScopedJson(storage, keys.srs, cardMap);
           }
+        } else {
+          setSyncError({
+            en: 'Cloud progress sync returned an error. Retrying will reconcile your ledger.',
+            hi: 'क्लाउड प्रगति सिंक में त्रुटि आई। पुनः प्रयास करने पर विवरण समतुल्य हो जाएगा।',
+          });
         }
       } catch (err) {
         console.error('Could not synchronize remote study ledger:', err);
+        setSyncError({
+          en: 'Offline or unreachable server: showing cached account state.',
+          hi: 'सर्वर अनुपलब्ध है: इस खाते की सहेजी गई स्थानीय अवस्था दिखाई जा रही है।',
+        });
       }
     },
     [setMedium],
@@ -150,16 +218,28 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setSyncError(null);
       if (nextUser) {
+        // Immediately isolate state to the signed-in account's own local cache before fetching server truth
+        const cached = loadLocalScope(nextUser.uid);
+        setWeekProgress(cached.progress);
+        setDinacharya(cached.dinacharya);
+        setSrsCards(cached.srs);
+
         try {
           const token = await nextUser.getIdToken();
           setIdToken(token);
-          await hydrateFromServer(token);
+          await hydrateFromServer(token, nextUser.uid);
         } catch {
           setIdToken(null);
         }
       } else {
         setIdToken(null);
+        // Restore guest-scoped state on sign-out so signed-in progress is never leaked to guest session
+        const guest = loadLocalScope(null);
+        setWeekProgress(guest.progress);
+        setDinacharya(guest.dinacharya);
+        setSrsCards(guest.srs);
       }
     });
     return () => unsub();
@@ -176,6 +256,13 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   }, [user, idToken]);
 
+  const reconcileFromServer = useCallback(async () => {
+    if (!user) return;
+    const token = await getFreshToken();
+    if (!token) return;
+    await hydrateFromServer(token, user.uid);
+  }, [user, getFreshToken, hydrateFromServer]);
+
   // Persist medium preference to PostgreSQL when signed in
   useEffect(() => {
     if (!user && !idToken) return;
@@ -183,14 +270,29 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     void (async () => {
       const token = await getFreshToken();
       if (!active || !token) return;
-      await fetch('/api/preferences', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ preferredMedium: medium }),
-      }).catch(() => {});
+      try {
+        const res = await fetch('/api/preferences', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ preferredMedium: medium }),
+        });
+        if (!res.ok && active) {
+          setSyncError({
+            en: 'Could not save language preference to cloud profile.',
+            hi: 'भाषा माध्यम प्राथमिकता क्लाउड प्रोफ़ाइल में सहेजी नहीं जा सकी।',
+          });
+        }
+      } catch {
+        if (active) {
+          setSyncError({
+            en: 'Network error saving language preference.',
+            hi: 'भाषा माध्यम सहेजने में नेटवर्क त्रुटि।',
+          });
+        }
+      }
     })();
     return () => {
       active = false;
@@ -201,18 +303,18 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (authBusy) return;
     setAuthBusy(true);
     setAuthNotice(null);
+    setSyncError(null);
     try {
       const cred = await signInWithPopup(auth, googleAuthProvider);
       const token = await cred.user.getIdToken();
       setIdToken(token);
-      await hydrateFromServer(token);
+      await hydrateFromServer(token, cred.user.uid);
     } catch (err: unknown) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code)
           : '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        // User intentionally dismissed the sign-in window; stay quietly in Guest Desk mode.
         return;
       }
       if (code === 'auth/popup-blocked') {
@@ -223,8 +325,8 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return;
       }
       setAuthNotice({
-        en: 'Google sign-in could not complete right now. Your progress stays saved locally.',
-        hi: 'अभी गूगल प्रवेश पूर्ण नहीं हो सका। आपकी प्रगति स्थानीय रूप से सुरक्षित है।',
+        en: 'Google sign-in could not complete right now. Your Guest Desk progress stays isolated locally.',
+        hi: 'अभी गूगल प्रवेश पूर्ण नहीं हो सका। आपका अतिथि अभ्यास स्थानीय रूप से सुरक्षित है।',
       });
     } finally {
       setAuthBusy(false);
@@ -233,43 +335,95 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const signOutUser = async () => {
     setAuthBusy(true);
+    setSyncError(null);
     try {
       await signOut(auth);
       setIdToken(null);
+      const guest = loadLocalScope(null);
+      setWeekProgress(guest.progress);
+      setDinacharya(guest.dinacharya);
+      setSrsCards(guest.srs);
     } finally {
       setAuthBusy(false);
     }
   };
 
-  const saveWeekProgress = async (update: WeekProgressState) => {
+  const markWeekGuidebookRead = async (weekNumber: number) => {
+    const existing = weekProgress[weekNumber] ?? {
+      weekNumber,
+      masteryPercent: 0,
+      completedDrills: [],
+      kanthasthaSealed: false,
+      guidebookRead: true,
+      lastStudiedAt: new Date().toISOString(),
+    };
+    const optimistic: WeekProgressState = {
+      ...existing,
+      guidebookRead: true,
+      lastStudiedAt: new Date().toISOString(),
+    };
+
     setWeekProgress((prev) => {
-      const next = { ...prev, [update.weekNumber]: update };
-      try {
-        window.localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore
-      }
+      const next = { ...prev, [weekNumber]: optimistic };
+      persistProgressForUid(activeUid, next);
       return next;
     });
 
     const token = await getFreshToken();
     if (token) {
       try {
-        await fetch(`/api/progress/week/${update.weekNumber}`, {
+        const res = await fetch(`/api/progress/week/${weekNumber}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(update),
+          body: JSON.stringify({ guidebookRead: true }),
         });
-      } catch (err) {
-        console.error('Remote week sync error:', err);
+        if (!res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          setSyncError({
+            en: payload?.error ?? 'Server rejected guidebook update; reconciling ledger.',
+            hi: 'सर्वर ने पाठ-सार स्थिति अस्वीकार की; क्लाउड विवरण से मिलान किया जा रहा है।',
+          });
+          await reconcileFromServer();
+        } else {
+          const data = await res.json().catch(() => null);
+          if (data?.week) {
+            setWeekProgress((prev) => {
+              const next = { ...prev, [weekNumber]: data.week };
+              persistProgressForUid(activeUid, next);
+              return next;
+            });
+          }
+        }
+      } catch {
+        setSyncError({
+          en: 'Failed to sync guidebook progress with server.',
+          hi: 'पाठ-सार प्रगति सर्वर के साथ सिंक नहीं हो सकी।',
+        });
       }
     }
   };
 
-  const resetWeekProgress = async (weekNumber: number) => {
+  const saveWeekProgress = async (update: WeekProgressState) => {
+    // Guest Desk stores full progress locally; authenticated accounts use /api/exams/* for mastery
+    // and only allow guidebookRead sync through saveWeekProgress.
+    if (user) {
+      if (update.guidebookRead) {
+        await markWeekGuidebookRead(update.weekNumber);
+      }
+      return;
+    }
+
+    setWeekProgress((prev) => {
+      const next = { ...prev, [update.weekNumber]: update };
+      persistProgressForUid(null, next);
+      return next;
+    });
+  };
+
+  const resetWeekProgress = async (weekNumber: number, cascade = false) => {
     const resetRecord: WeekProgressState = {
       weekNumber,
       masteryPercent: 0,
@@ -280,47 +434,133 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     setWeekProgress((prev) => {
-      const next = { ...prev, [weekNumber]: resetRecord };
-      try {
-        window.localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
+      const next: Record<number, WeekProgressState> = { ...prev, [weekNumber]: resetRecord };
+      if (cascade) {
+        for (const k of Object.keys(next)) {
+          if (Number(k) > weekNumber) {
+            delete next[Number(k)];
+          }
+        }
       }
+      persistProgressForUid(activeUid, next);
       return next;
     });
 
     const token = await getFreshToken();
     if (token) {
       try {
-        await fetch(`/api/progress/week/${weekNumber}/reset`, {
+        const res = await fetch(`/api/progress/week/${weekNumber}/reset`, {
           method: 'POST',
           headers: {
+            'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
+          body: JSON.stringify({ cascade }),
         });
-      } catch (err) {
-        console.error('Remote week reset sync error:', err);
+        if (!res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          setSyncError({
+            en: payload?.error ?? 'Could not sync week reset; reconciling with server.',
+            hi: 'सप्ताह रीसेट सर्वर पर सहेजा नहीं जा सका; पुनः मिलान किया जा रहा है।',
+          });
+          await reconcileFromServer();
+        } else if (cascade) {
+          const data = await res.json().catch(() => null);
+          if (Array.isArray(data?.weeks)) {
+            const map: Record<number, WeekProgressState> = {};
+            for (const w of data.weeks) map[w.weekNumber] = w;
+            setWeekProgress(map);
+            persistProgressForUid(activeUid, map);
+          }
+        }
+      } catch {
+        setSyncError({
+          en: 'Network error syncing week reset with server.',
+          hi: 'सप्ताह रीसेट सिंक करने में नेटवर्क त्रुटि हुई।',
+        });
       }
     }
   };
 
+  const startAuthoritativeExam = async (weekNumber: number): Promise<StartExamResponse> => {
+    const token = await getFreshToken();
+    if (!token) {
+      throw new Error('Authentication required for server examination.');
+    }
+    const res = await fetch(`/api/exams/week/${weekNumber}/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSyncError({
+        en: data?.error ?? 'Could not start server-verified examination.',
+        hi: 'सर्वर-प्रमाणित परीक्षा आरम्भ नहीं हो सकी।',
+      });
+      await reconcileFromServer();
+      throw new Error(data?.error ?? 'Failed to start server exam.');
+    }
+    return data as StartExamResponse;
+  };
+
+  const submitAuthoritativeExamAnswer = async (
+    weekNumber: number,
+    sessionId: string,
+    drillId: string,
+    candidate: string,
+  ): Promise<SubmitExamAnswerResponse> => {
+    const token = await getFreshToken();
+    if (!token) {
+      throw new Error('Authentication required for server exam grading.');
+    }
+    const res = await fetch(`/api/exams/week/${weekNumber}/answer`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ sessionId, drillId, candidate }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSyncError({
+        en: data?.error ?? 'Server exam grading rejected the request; reconciling ledger.',
+        hi: 'परीक्षा मूल्याङ्कन अस्वीकृत हुआ; सर्वर विवरण से मिलान किया जा रहा है।',
+      });
+      await reconcileFromServer();
+      throw new Error(data?.error ?? 'Failed to grade server exam answer.');
+    }
+
+    const result = data as SubmitExamAnswerResponse;
+    if (result.weekProgress) {
+      setWeekProgress((prev) => {
+        const next = { ...prev, [weekNumber]: result.weekProgress };
+        persistProgressForUid(activeUid, next);
+        return next;
+      });
+    }
+    return result;
+  };
+
   const toggleDinacharyaBlock = async (block: keyof Omit<DinacharyaState, 'dateIso'>) => {
+    const prevState = dinacharya;
     const next: DinacharyaState = {
       ...dinacharya,
       dateIso: todayIso(),
       [block]: !dinacharya[block],
     };
+    const keys = getScopedStorageKeys(activeUid);
+    const storage = typeof window !== 'undefined' ? window.localStorage : null;
     setDinacharya(next);
-    try {
-      window.localStorage.setItem(LOCAL_DINACHARYA_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore
-    }
+    writeScopedJson(storage, keys.dinacharya, next);
 
     const token = await getFreshToken();
     if (token) {
       try {
-        await fetch('/api/dinacharya', {
+        const res = await fetch('/api/dinacharya', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -328,27 +568,38 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           },
           body: JSON.stringify(next),
         });
-      } catch (err) {
-        console.error('Remote Dinacharyā sync error:', err);
+        if (!res.ok) {
+          setDinacharya(prevState);
+          writeScopedJson(storage, keys.dinacharya, prevState);
+          setSyncError({
+            en: 'Failed to save daily Dinacharyā block to server.',
+            hi: 'दैनिक दिनचर्या खण्ड सर्वर पर सहेजा नहीं जा सका।',
+          });
+        }
+      } catch {
+        setSyncError({
+          en: 'Network error syncing Dinacharyā.',
+          hi: 'दिनचर्या सिंक करने में नेटवर्क त्रुटि।',
+        });
       }
     }
   };
 
   const saveSrsCard = async (card: SrsCardState) => {
+    const prevCards = srsCards;
+    const keys = getScopedStorageKeys(activeUid);
+    const storage = typeof window !== 'undefined' ? window.localStorage : null;
+
     setSrsCards((prev) => {
       const next = { ...prev, [card.cardKey]: card };
-      try {
-        window.localStorage.setItem(LOCAL_SRS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore
-      }
+      writeScopedJson(storage, keys.srs, next);
       return next;
     });
 
     const token = await getFreshToken();
     if (token) {
       try {
-        await fetch('/api/srs', {
+        const res = await fetch('/api/srs', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -356,8 +607,19 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           },
           body: JSON.stringify(card),
         });
-      } catch (err) {
-        console.error('Remote FSRS sync error:', err);
+        if (!res.ok) {
+          setSrsCards(prevCards);
+          writeScopedJson(storage, keys.srs, prevCards);
+          setSyncError({
+            en: 'Could not save FSRS retention interval to server.',
+            hi: 'FSRS स्मरण अन्तराल सर्वर पर सहेजा नहीं जा सका।',
+          });
+        }
+      } catch {
+        setSyncError({
+          en: 'Network error syncing FSRS card.',
+          hi: 'FSRS कार्ड सिंक करने में नेटवर्क त्रुटि।',
+        });
       }
     }
   };
@@ -366,16 +628,22 @@ export const StudyStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     <StudyStoreContext.Provider
       value={{
         user,
+        isAuthenticated: Boolean(user),
         authBusy,
         authNotice,
         clearAuthNotice,
+        syncError,
+        clearSyncError,
         signInWithGoogle,
         signOutUser,
         weekProgress,
         dinacharya,
         srsCards,
+        markWeekGuidebookRead,
         saveWeekProgress,
         resetWeekProgress,
+        startAuthoritativeExam,
+        submitAuthoritativeExamAnswer,
         toggleDinacharyaBlock,
         saveSrsCard,
       }}

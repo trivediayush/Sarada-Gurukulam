@@ -55,6 +55,11 @@ export interface IProgressRepository {
   getAllWeekProgress(userUid: string): Promise<WeekProgressRecord[]>;
   upsertWeekProgress(userUid: string, record: WeekProgressRecord): Promise<WeekProgressRecord>;
   resetWeekProgress(userUid: string, weekNumber: number): Promise<WeekProgressRecord>;
+  resetWeeksFrom(
+    userUid: string,
+    fromWeekNumber: number,
+    cascade?: boolean,
+  ): Promise<WeekProgressRecord[]>;
   getDinacharya(userUid: string, dateIso: string): Promise<DinacharyaRecord>;
   upsertDinacharya(userUid: string, record: DinacharyaRecord): Promise<DinacharyaRecord>;
 }

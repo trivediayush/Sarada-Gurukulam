@@ -42,8 +42,8 @@ export const KavyaChandasStudio: React.FC = () => {
 
   return (
     <section className="space-y-6">
-      {/* Vivid Lotus Rose-to-Magenta-Violet Stage Banner */}
-      <header className="rounded-2xl bg-gradient-to-r from-[#E11D48] via-[#DB2777] to-[#7C3AED] banner-yantra-pattern border-b-4 border-[#9F1239] p-5 sm:p-6 text-white shadow-md">
+      {/* Pāṭala Crimson-to-Royal-Plum Stage Banner */}
+      <header className="rounded-2xl bg-gradient-to-r from-[#BE123C] via-[#9D174D] to-[#6D28D9] banner-yantra-pattern border-b-4 border-[#881337] p-5 sm:p-6 text-white shadow-md">
         <p className="font-deva-mula text-sm font-semibold text-[#FCE7F3]">
           काव्यशास्त्रम् · छन्दःपरीक्षणं श्लोकान्वयश्च
         </p>
@@ -164,6 +164,24 @@ export const KavyaChandasStudio: React.FC = () => {
                 <p className="text-xl font-extrabold text-[#0F172A]">
                   {medium === 'hi' ? scan.identifiedMeterHi : scan.identifiedMeter}
                 </p>
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                    scan.validationStatus === 'verified'
+                      ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#065F46]'
+                      : scan.validationStatus === 'partial'
+                        ? 'border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412]'
+                        : 'border-[#CBD5E1] bg-white text-[#475569]'
+                  }`}
+                >
+                  {scan.validationStatus === 'verified' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+                  )}
+                  <span>
+                    {medium === 'hi' ? scan.validationSummaryHi : scan.validationSummaryEn}
+                  </span>
+                </div>
                 <p className="font-deva-mula text-base font-bold text-[#E11D48]">
                   {scan.lakshanaSutra}
                 </p>
@@ -218,14 +236,40 @@ export const KavyaChandasStudio: React.FC = () => {
                       ? `अर्धश्लोक ${pIdx + 1} (पाद ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
                       : `Ardha-Śloka ${pIdx + 1} (Pādas ${pIdx * 2 + 1}–${pIdx * 2 + 2})`
                     : `${medium === 'hi' ? 'पाद' : 'Pāda'} ${pIdx + 1}`;
+                  const lineValidations = isHalfAnustup
+                    ? scan.padaValidations.slice(pIdx * 2, pIdx * 2 + 2)
+                    : scan.padaValidations[pIdx]
+                      ? [scan.padaValidations[pIdx]]
+                      : [];
+                  const lineMatched =
+                    lineValidations.length > 0 && lineValidations.every((v) => v.matched);
 
                   return (
                     <div key={pIdx} className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
-                        <span className="font-code font-bold tabular-nums">
-                          {lineLabel} · {pada.length}{' '}
-                          {medium === 'hi' ? 'अक्षराणि' : 'syllables'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-code font-bold tabular-nums">
+                            {lineLabel} · {pada.length}{' '}
+                            {medium === 'hi' ? 'अक्षराणि' : 'syllables'}
+                          </span>
+                          {lineValidations.length > 0 && (
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                                lineMatched
+                                  ? 'bg-[#ECFDF5] text-[#059669]'
+                                  : 'bg-[#FEF2F2] text-[#DC2626]'
+                              }`}
+                            >
+                              {lineMatched
+                                ? medium === 'hi'
+                                  ? '✓ शुद्धम्'
+                                  : '✓ Verified'
+                                : medium === 'hi'
+                                  ? lineValidations.map((v) => v.noteHi).join(' · ')
+                                  : lineValidations.map((v) => v.noteEn).join(' · ')}
+                            </span>
+                          )}
+                        </div>
                         <span className="font-code font-extrabold text-[#6D28D9]">
                           {pada.map((s) => s.symbol).join(' ')}
                         </span>

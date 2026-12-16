@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Square, Volume2 } from 'lucide-react';
 import { useMedium } from '../context/MediumContext';
-import { playMeteredChant, stopMeteredChant } from '../utils/audioChant';
+import {
+  playMeteredChant,
+  playSpokenSanskrit,
+  stopMeteredChant,
+} from '../utils/audioChant';
 
 interface CadenceSample {
   id: string;
@@ -70,6 +74,7 @@ export const PronunciationLab: React.FC = () => {
   const [chanting, setChanting] = useState(false);
   const [activeSyl, setActiveSyl] = useState(-1);
   const [pitchHz, setPitchHz] = useState<number>(0);
+  const [pitchStability, setPitchStability] = useState<'steady' | 'varying' | null>(null);
   const [rmsLevel, setRmsLevel] = useState<number>(0);
   const [recordedMs, setRecordedMs] = useState<number>(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -80,6 +85,7 @@ export const PronunciationLab: React.FC = () => {
   const rafRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recStartRef = useRef<number>(0);
+  const pitchSamplesRef = useRef<number[]>([]);
 
   const sample = REFERENCE_CHANTS[sampleIdx] ?? REFERENCE_CHANTS[0];
   const expectedMatras = sample.syllables.reduce((acc, s) => acc + (s.weight === 'G' ? 2 : 1), 0);
@@ -146,9 +152,19 @@ export const PronunciationLab: React.FC = () => {
       };
       rec.onstop = () => {
         setRecordedMs(Date.now() - recStartRef.current);
+        const samples = pitchSamplesRef.current;
+        if (samples.length >= 4) {
+          const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+          const maxDev = Math.max(...samples.map((s) => Math.abs(s - avg)));
+          setPitchStability(maxDev <= avg * 0.18 ? 'steady' : 'varying');
+        } else {
+          setPitchStability(null);
+        }
         const blob = new Blob(chunks, { type: 'audio/webm' });
         setAudioUrl(URL.createObjectURL(blob));
       };
+      pitchSamplesRef.current = [];
+      setPitchStability(null);
       rec.start();
       setRecording(true);
 
@@ -173,7 +189,11 @@ export const PronunciationLab: React.FC = () => {
         let sumSq = 0;
         for (let i = 0; i < floatData.length; i++) sumSq += floatData[i] * floatData[i];
         setRmsLevel(Math.min(100, Math.round(Math.sqrt(sumSq / floatData.length) * 320)));
-        setPitchHz(estimatePitchHz(floatData, audioCtx.sampleRate));
+        const detectedHz = estimatePitchHz(floatData, audioCtx.sampleRate);
+        setPitchHz(detectedHz);
+        if (detectedHz > 0) {
+          pitchSamplesRef.current.push(detectedHz);
+        }
 
         ctx.fillStyle = '#F8FAFC';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -217,6 +237,43 @@ export const PronunciationLab: React.FC = () => {
   };
 
   const pacingRatio = recordedMs > 0 ? Math.round((recordedMs / expectedMs) * 100) : null;
+
+  const pacingEvaluation = useMemo(() => {
+    if (pacingRatio === null) return null;
+    if (pacingRatio >= 80 && pacingRatio <= 125) {
+      return {
+        tone: 'good' as const,
+        labelEn: 'On Pace · Balanced Laghu/Guru Mātrās',
+        labelHi: 'सन्तुलित कालमान · लघु-गुरु मात्रा शुद्ध हैं',
+        tipEn:
+          pitchStability === 'steady'
+            ? 'Steady Udātta pitch resonance and accurate 1:2 Laghu-to-Guru timing ratio.'
+            : 'Good total mātrā duration; sustain steady breath across conjuncts.',
+        tipHi:
+          'लघु (१ मात्रा) और गुरु (२ मात्रा) का कालमान आदर्श गति के अनुरूप है।',
+      };
+    }
+    if (pacingRatio < 80) {
+      return {
+        tone: 'warn' as const,
+        labelEn: 'Too Fast · Shortening Guru Mātrās or Final अ',
+        labelHi: 'अति-द्रुत गति · गुरु मात्रा या पदान्त "अ" का ह्रास हो रहा है',
+        tipEn:
+          'Hold 2-mātrā Guru syllables (long vowels & conjunct-preceding vowels) twice as long as Laghu syllables and pronounce word-final अ cleanly.',
+        tipHi:
+          'दीर्घ स्वर व संयुक्ताक्षर-पूर्व गुरु वर्णों को दो मात्रा-काल तक रोकें तथा पदान्त "अ" स्पष्ट बोलें।',
+      };
+    }
+    return {
+      tone: 'warn' as const,
+      labelEn: 'Too Slow · Over-Pausing Between Syllables',
+      labelHi: 'मन्द गति · पदों के मध्य अनावश्यक विराम हो रहा है',
+      tipEn:
+        'Connect syllables smoothly under Saṃhitā pacing while preserving crisp consonant bursts.',
+      tipHi:
+        'संहिता नियम के अनुसार वर्णों को निरन्तर प्रवाह में उच्चरित करें।',
+    };
+  }, [pacingRatio, pitchStability]);
 
   return (
     <div className="rounded-2xl bg-white border border-[#E2E8F0] border-b-2 border-b-[#CBD5E1] p-5 sm:p-6 space-y-5">
@@ -359,7 +416,44 @@ export const PronunciationLab: React.FC = () => {
                 : 'Play Reference Cadence'}
           </span>
         </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            playSpokenSanskrit(
+              sample.titleSa.split('॥')[0].trim(),
+              sample.syllables.map((s) => s.weight),
+            )
+          }
+          className="inline-flex items-center gap-2 rounded-xl border border-[#C4B5FD] border-b-2 bg-[#F5F3FF] px-4 py-2.5 text-xs font-bold text-[#6D28D9] hover:bg-[#EDE9FE] active:translate-y-0.5 transition-all"
+        >
+          <Volume2 className="w-4 h-4" />
+          <span>{medium === 'hi' ? 'स्पष्ट वाचन सुनें' : 'Speak Sample'}</span>
+        </button>
       </div>
+
+      {pacingEvaluation && (
+        <div
+          role="status"
+          className={`rounded-xl border p-3.5 text-xs space-y-1 ${
+            pacingEvaluation.tone === 'good'
+              ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#065F46]'
+              : 'border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412]'
+          }`}
+        >
+          <p className="font-extrabold">
+            {medium === 'hi' ? pacingEvaluation.labelHi : pacingEvaluation.labelEn}
+            {pitchStability && (
+              <span className="ml-2 font-code text-[11px] opacity-85">
+                · {pitchStability === 'steady' ? 'Steady Tone' : 'Variable Pitch'}
+              </span>
+            )}
+          </p>
+          <p className={medium === 'hi' ? 'font-deva-tika' : 'font-ui'}>
+            {medium === 'hi' ? pacingEvaluation.tipHi : pacingEvaluation.tipEn}
+          </p>
+        </div>
+      )}
 
       {audioNotice && <p className="text-xs font-medium text-[#DC2626]">{audioNotice}</p>}
       {audioUrl && <audio controls src={audioUrl} className="w-full h-9" />}

@@ -1,28 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  /* Sunlit Jewel-Tone Palette System */
-  --bg-canvas: #F4F6FF;
+  /* Modern Indian Mineral Pigment & Sunlit Alabaster System */
+  --bg-canvas: #F8F7F3;
   --bg-surface: #FFFFFF;
-  --ink-primary: #0F172A;
+  --ink-primary: #111827;
   --ink-secondary: #475569;
-  --border-subtle: #E2E8F0;
+  --border-subtle: #E4E2DC;
   --border-lip: #CBD5E1;
 
-  /* Vibrant Jewel Accents */
-  --accent-saffron: #F97316;
-  --accent-saffron-deep: #EA580C;
-  --accent-saffron-lip: #C2410C;
-  --accent-teal: #0D9488;
-  --accent-teal-deep: #0F766E;
-  --accent-sapphire: #2563EB;
-  --accent-indigo: #4F46E5;
-  --accent-violet: #7C3AED;
-  --accent-lotus: #DB2777;
-  --accent-gold: #F59E0B;
-  --accent-gold-deep: #D97706;
-  --accent-emerald: #10B981;
-  --accent-crimson: #E11D48;
+  /* Vibrant Authentic Pigment Accents */
+  --accent-sindura: #D9381E;
+  --accent-saffron: #EA580C;
+  --accent-saffron-lip: #9A3412;
+  --accent-mayura-teal: #0D9488;
+  --accent-mayura-deep: #0F766E;
+  --accent-nila-sapphire: #1D4ED8;
+  --accent-indigo: #3730A3;
+  --accent-sharada-violet: #6D28D9;
+  --accent-patala-crimson: #BE123C;
+  --accent-suvarna-gold: #F59E0B;
+  --accent-suvarna-deep: #B45309;
+  --accent-marakata: #059669;
 }
 
 @layer base {
@@ -35,11 +34,11 @@
 
   body {
     background-color: var(--bg-canvas);
+    /* Crisp, subtle sunlit studio texture — zero generic neon SaaS blur blobs */
     background-image:
-      radial-gradient(64rem 42rem at 8% -4%, rgba(251, 146, 60, 0.14), transparent 58%),
-      radial-gradient(56rem 40rem at 96% 8%, rgba(20, 184, 166, 0.14), transparent 55%),
-      radial-gradient(54rem 38rem at 54% 96%, rgba(168, 85, 247, 0.10), transparent 60%);
-    background-attachment: fixed;
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0%, rgba(248, 247, 243, 0) 240px),
+      radial-gradient(#E5E0D5 0.75px, transparent 0.75px);
+    background-size: 100% 100%, 24px 24px;
     color: var(--ink-primary);
     min-height: 100vh;
   }
@@ -88,11 +87,11 @@
     opacity: 0.55;
   }
   70% {
-    transform: scale(1.36);
+    transform: scale(1.34);
     opacity: 0;
   }
   100% {
-    transform: scale(1.36);
+    transform: scale(1.34);
     opacity: 0;
   }
 }
@@ -140,11 +139,17 @@
   animation: gentle-spin-slow 18s linear infinite;
 }
 
-/* Subtle decorative sacred lattice overlay for vibrant stage banners (layered via ::before so Tailwind bg-gradient-* stays intact) */
+/*
+ * Authentic architectural Indian Śilpa & Aṣṭadala Jālī SVG lattice overlay for vibrant stage banners.
+ * Uses repeating fine geometric lattice + subtle top gold-edge highlight — zero fuzzy AI radial blobs.
+ */
 .banner-yantra-pattern {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 28px -12px rgba(15, 23, 42, 0.25);
 }
 
 .banner-yantra-pattern::before {
@@ -154,14 +159,55 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.24) 0%, transparent 44%),
-    radial-gradient(circle at 12% 92%, rgba(255, 255, 255, 0.16) 0%, transparent 40%),
-    linear-gradient(125deg, rgba(255, 255, 255, 0.1) 0%, transparent 48%, rgba(255, 255, 255, 0.08) 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke='rgba(255,255,255,0.11)' stroke-width='0.9'/%3E%3Ccircle cx='32' cy='32' r='12' stroke='rgba(255,255,255,0.1)' stroke-width='0.85'/%3E%3Ccircle cx='32' cy='32' r='2' fill='rgba(255,255,255,0.14)'/%3E%3C/svg%3E"),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, rgba(0, 0, 0, 0.08) 100%);
+  background-size: 64px 64px, 100% 100%;
 }
 
 .banner-yantra-pattern > * {
   position: relative;
   z-index: 1;
+}
+
+@keyframes week-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  40% {
+    transform: translate3d(7px, 0, 0);
+  }
+  60% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  80% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+.animate-week-shake {
+  animation: week-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Smooth GPU-composited dissolve on EN <-> HI switch without unmounting state */
+.medium-smooth-surface {
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.medium-smooth-surface[data-switching='true'] {
+  opacity: 0.78;
+  transform: translate3d(0, 2px, 0);
+}
+
+/* Skip off-screen layout/paint recalculations for the 52-week list during medium toggles */
+.week-row-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 132px;
 }
 
 @media (prefers-reduced-motion: reduce) {

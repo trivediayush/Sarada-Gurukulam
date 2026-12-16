@@ -93,51 +93,72 @@ pub fn validate_sutra_recall(expected: &str, actual: &str, sutra_id: &str) -> Re
     }
 }
 
-/// FSRS-inspired retention scheduler producing intervals aligned to 1d, 3d, 7d, 21d, 60d, 180d.
+/// Computes FSRS-4.5 retrievability R(t, S) = (1 + t / (9 * S))^(-1).
+pub fn compute_retrievability(elapsed_days: f64, stability: f64) -> f64 {
+    let s = stability.max(0.1);
+    let t = elapsed_days.max(0.0);
+    1.0 / (1.0 + t / (9.0 * s))
+}
+
+/// FSRS-4.5 retention scheduler computing retrievability R(t, S), mean-reverted
+/// difficulty D', and recall/lapse stability updates, mapped onto Gurukul intervals
+/// (1d, 3d, 7d, 21d, 60d, 180d).
 /// rating: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy.
 pub fn schedule_fsrs(current: &FsrsState, rating: u8, recall_latency_ms: u32) -> FsrsState {
-    let latency_factor = if recall_latency_ms <= 3500 {
-        1.1
+    let latency_mod = if recall_latency_ms <= 3500 {
+        1.05
     } else if recall_latency_ms <= 9000 {
         1.0
     } else {
-        0.88
+        0.9
     };
 
-    let (next_stability, next_difficulty, next_reps, next_lapses) = match rating {
-        1 => (
-            1.0_f64,
-            (current.difficulty + 0.85).clamp(1.0, 10.0),
+    let elapsed_days = (current.interval_days as f64).max(1.0);
+    let s = current.stability.max(0.5);
+    let d = current.difficulty.clamp(1.0, 10.0);
+    let r = compute_retrievability(elapsed_days, s);
+
+    let (w4, w6, w7) = (5.0_f64, 0.85_f64, 0.05_f64);
+    let (w8, w9, w10) = (1.54_f64, 0.14_f64, 0.94_f64);
+    let (w11, w12, w13, w14) = (1.94_f64, 0.11_f64, 0.29_f64, 1.94_f64);
+    let (w15, w16) = (0.29_f64, 2.6_f64);
+
+    let rating_f = rating as f64;
+    let next_difficulty = (w7 * w4 + (1.0 - w7) * (d - w6 * (rating_f - 3.0))).clamp(1.0, 10.0);
+
+    let (next_stability, next_reps, next_lapses) = if rating == 1 {
+        let lapse_stab =
+            w11 * next_difficulty.powf(-w12) * ((s + 1.0).powf(w13) - 1.0) * ((1.0 - r) * w14).exp();
+        (
+            lapse_stab.max(0.8).min(s).clamp(0.8, 180.0),
             0,
             current.lapses + 1,
-        ),
-        2 => (
-            (current.stability * 1.45 * latency_factor).clamp(1.0, 180.0),
-            (current.difficulty + 0.3).clamp(1.0, 10.0),
-            current.reps + 1,
-            current.lapses,
-        ),
-        3 => (
-            (current.stability * 2.6 * latency_factor).clamp(3.0, 180.0),
-            (current.difficulty - 0.1).clamp(1.0, 10.0),
-            current.reps + 1,
-            current.lapses,
-        ),
-        _ => (
-            (current.stability * 3.4 * latency_factor).clamp(7.0, 180.0),
-            (current.difficulty - 0.4).clamp(1.0, 10.0),
-            current.reps + 1,
-            current.lapses,
-        ),
+        )
+    } else {
+        let mod_factor = match rating {
+            2 => w15,
+            4 => w16,
+            _ => 1.0,
+        };
+        let growth = w8.exp()
+            * (11.0 - next_difficulty)
+            * s.powf(-w9)
+            * (((1.0 - r) * w10).exp() - 1.0)
+            * mod_factor
+            * latency_mod;
+        ((s * (1.0 + growth)).clamp(1.0, 180.0), current.reps + 1, current.lapses)
     };
 
-    // Snap onto disciplined Gurukul revision ladder (1d, 3d, 7d, 21d, 60d, 180d)
     let ladder = [1_u32, 3, 7, 21, 60, 180];
-    let interval_days = ladder
-        .iter()
-        .copied()
-        .min_by_key(|&d| (d as i64 - next_stability.round() as i64).abs())
-        .unwrap_or(1);
+    let interval_days = if rating == 1 {
+        1
+    } else {
+        ladder
+            .iter()
+            .copied()
+            .min_by_key(|&step| (step as i64 - next_stability.round() as i64).abs())
+            .unwrap_or(1)
+    };
 
     FsrsState {
         stability: (next_stability * 100.0).round() / 100.0,

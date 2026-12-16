@@ -8,9 +8,9 @@ wasm:
 test-rust:
 	cd crates/sanskrit-core && cargo test
 
-# Run TypeScript deterministic engine unit tests
+# Run all TypeScript deterministic engine & integration unit tests
 test-ts:
-	npx --yes tsx --test src/engine/sanskritCore.test.ts
+	npx --yes tsx --test src/engine/*.test.ts
 
 # Typecheck & build production web bundle
 build:

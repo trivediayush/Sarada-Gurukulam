@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Award, BookOpen, Check, Lock, Play, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { Award, BookOpen, Check, Lock, Play, ShieldAlert, X } from 'lucide-react';
 import { SOPANAS, type CurriculumWeek } from '../data/curriculum52';
 import { toDevanagariNumber } from '../data/classicalCorpus';
 import { useMedium } from '../context/MediumContext';
@@ -10,7 +10,8 @@ import {
   getExamSpecForWeek,
   isWeekStrictlyUnlocked,
 } from '../engine/examEngine';
-import { SPRING_BOUNCY, SPRING_SNAPPY } from '../utils/motionPresets';
+import { SPRING_SNAPPY } from '../utils/motionPresets';
+import { MangalaStarIcon, PuspikaDivider } from './YantraIcons';
 
 interface SopanaLedgerProps {
   weeks: CurriculumWeek[];
@@ -32,63 +33,63 @@ interface SopanaPalette {
 
 const SOPANA_PALETTES: Record<number, SopanaPalette> = {
   1: {
-    bannerGradient: 'bg-gradient-to-br from-[#FF6B1A] via-[#F97316] to-[#EA580C]',
-    bannerBorder: 'border-[#C2410C]',
-    filterGradient: 'bg-gradient-to-r from-[#FF6B1A] to-[#EA580C]',
-    spineGradient: 'from-[#FB923C] via-[#FDBA74] to-[#FED7AA]',
-    accentText: 'text-[#EA580C]',
-    cardHoverBorder: 'hover:border-[#FB923C]',
-    lockedNodeBg: 'bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5]',
-    lockedNodeBorder: 'border-[#FDBA74] border-b-[#FB923C]',
-    lockedText: 'text-[#C2410C]/75',
-    ctaBg: 'bg-[#9A3412]/45 hover:bg-[#9A3412]/65',
+    bannerGradient: 'bg-gradient-to-br from-[#D9381E] via-[#EA580C] to-[#D97706]',
+    bannerBorder: 'border-[#9A3412]',
+    filterGradient: 'bg-gradient-to-r from-[#D9381E] to-[#EA580C]',
+    spineGradient: 'from-[#EA580C] via-[#FB923C] to-[#FDE68A]',
+    accentText: 'text-[#C2410C]',
+    cardHoverBorder: 'hover:border-[#EA580C]',
+    lockedNodeBg: 'bg-gradient-to-b from-[#FFF8F1] to-[#FFEDD5]',
+    lockedNodeBorder: 'border-[#FDBA74] border-b-[#F97316]',
+    lockedText: 'text-[#9A3412]/75',
+    ctaBg: 'bg-[#7C2D12]/45 hover:bg-[#7C2D12]/65',
   },
   2: {
-    bannerGradient: 'bg-gradient-to-br from-[#14B8A6] via-[#0D9488] to-[#0891B2]',
+    bannerGradient: 'bg-gradient-to-br from-[#0F766E] via-[#0D9488] to-[#0284C7]',
     bannerBorder: 'border-[#115E59]',
-    filterGradient: 'bg-gradient-to-r from-[#14B8A6] to-[#0891B2]',
-    spineGradient: 'from-[#2DD4BF] via-[#5EEAD4] to-[#99F6E4]',
+    filterGradient: 'bg-gradient-to-r from-[#0D9488] to-[#0284C7]',
+    spineGradient: 'from-[#0D9488] via-[#2DD4BF] to-[#99F6E4]',
     accentText: 'text-[#0F766E]',
-    cardHoverBorder: 'hover:border-[#14B8A6]',
+    cardHoverBorder: 'hover:border-[#0D9488]',
     lockedNodeBg: 'bg-gradient-to-b from-[#F0FDFA] to-[#CCFBF1]',
-    lockedNodeBorder: 'border-[#5EEAD4] border-b-[#14B8A6]',
+    lockedNodeBorder: 'border-[#5EEAD4] border-b-[#0D9488]',
     lockedText: 'text-[#0F766E]/75',
-    ctaBg: 'bg-[#115E59]/45 hover:bg-[#115E59]/65',
+    ctaBg: 'bg-[#134E4A]/45 hover:bg-[#134E4A]/65',
   },
   3: {
-    bannerGradient: 'bg-gradient-to-br from-[#3B82F6] via-[#2563EB] to-[#4F46E5]',
+    bannerGradient: 'bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#3730A3]',
     bannerBorder: 'border-[#1E3A8A]',
-    filterGradient: 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5]',
-    spineGradient: 'from-[#60A5FA] via-[#93C5FD] to-[#C7D2FE]',
+    filterGradient: 'bg-gradient-to-r from-[#1D4ED8] to-[#3730A3]',
+    spineGradient: 'from-[#2563EB] via-[#60A5FA] to-[#C7D2FE]',
     accentText: 'text-[#1D4ED8]',
-    cardHoverBorder: 'hover:border-[#3B82F6]',
+    cardHoverBorder: 'hover:border-[#2563EB]',
     lockedNodeBg: 'bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE]',
-    lockedNodeBorder: 'border-[#93C5FD] border-b-[#3B82F6]',
-    lockedText: 'text-[#1D4ED8]/75',
+    lockedNodeBorder: 'border-[#93C5FD] border-b-[#2563EB]',
+    lockedText: 'text-[#1E40AF]/75',
     ctaBg: 'bg-[#1E3A8A]/45 hover:bg-[#1E3A8A]/65',
   },
   4: {
-    bannerGradient: 'bg-gradient-to-br from-[#F43F5E] via-[#DB2777] to-[#BE185D]',
-    bannerBorder: 'border-[#9D174D]',
-    filterGradient: 'bg-gradient-to-r from-[#F43F5E] to-[#DB2777]',
-    spineGradient: 'from-[#FB7185] via-[#F9A8D4] to-[#FBCFE8]',
-    accentText: 'text-[#BE185D]',
-    cardHoverBorder: 'hover:border-[#EC4899]',
-    lockedNodeBg: 'bg-gradient-to-b from-[#FDF2F8] to-[#FCE7F3]',
-    lockedNodeBorder: 'border-[#F9A8D4] border-b-[#EC4899]',
-    lockedText: 'text-[#BE185D]/75',
-    ctaBg: 'bg-[#831843]/45 hover:bg-[#831843]/65',
+    bannerGradient: 'bg-gradient-to-br from-[#BE123C] via-[#E11D48] to-[#DB2777]',
+    bannerBorder: 'border-[#881337]',
+    filterGradient: 'bg-gradient-to-r from-[#BE123C] to-[#DB2777]',
+    spineGradient: 'from-[#E11D48] via-[#FB7185] to-[#FBCFE8]',
+    accentText: 'text-[#BE123C]',
+    cardHoverBorder: 'hover:border-[#E11D48]',
+    lockedNodeBg: 'bg-gradient-to-b from-[#FFF1F2] to-[#FFE4E6]',
+    lockedNodeBorder: 'border-[#FDA4AF] border-b-[#E11D48]',
+    lockedText: 'text-[#9F1239]/75',
+    ctaBg: 'bg-[#881337]/45 hover:bg-[#881337]/65',
   },
   5: {
-    bannerGradient: 'bg-gradient-to-br from-[#8B5CF6] via-[#7C3AED] to-[#4338CA]',
+    bannerGradient: 'bg-gradient-to-br from-[#6D28D9] via-[#7C3AED] to-[#4338CA]',
     bannerBorder: 'border-[#4C1D95]',
-    filterGradient: 'bg-gradient-to-r from-[#8B5CF6] to-[#4F46E5]',
-    spineGradient: 'from-[#A78BFA] via-[#C4B5FD] to-[#DDD6FE]',
+    filterGradient: 'bg-gradient-to-r from-[#6D28D9] to-[#4338CA]',
+    spineGradient: 'from-[#7C3AED] via-[#A78BFA] to-[#DDD6FE]',
     accentText: 'text-[#6D28D9]',
-    cardHoverBorder: 'hover:border-[#8B5CF6]',
+    cardHoverBorder: 'hover:border-[#7C3AED]',
     lockedNodeBg: 'bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE]',
-    lockedNodeBorder: 'border-[#C4B5FD] border-b-[#8B5CF6]',
-    lockedText: 'text-[#6D28D9]/75',
+    lockedNodeBorder: 'border-[#C4B5FD] border-b-[#7C3AED]',
+    lockedText: 'text-[#5B21B6]/75',
     ctaBg: 'bg-[#4C1D95]/45 hover:bg-[#4C1D95]/65',
   },
 };
@@ -98,7 +99,7 @@ const STAGE_FILTER_TABS: Array<{ num: number; en: string; hi: string; activeBg: 
     num: 0,
     en: 'All 5 Sopānas',
     hi: 'समस्त ५ सोपान',
-    activeBg: 'bg-gradient-to-r from-[#0D9488] via-[#2563EB] to-[#7C3AED]',
+    activeBg: 'bg-gradient-to-r from-[#0F766E] to-[#115E59]',
   },
   { num: 1, en: 'I. Śikṣā', hi: '१. शिक्षा', activeBg: SOPANA_PALETTES[1].filterGradient },
   { num: 2, en: 'II. Amarakośa', hi: '२. अमरकोशः', activeBg: SOPANA_PALETTES[2].filterGradient },
@@ -197,6 +198,7 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                 {active && (
                   <motion.span
                     layoutId="sopana-filter-active"
+                    layoutDependency={selectedSopana}
                     transition={SPRING_SNAPPY}
                     aria-hidden="true"
                     className={`absolute inset-0 -z-10 rounded-xl ${tab.activeBg} shadow-xs`}
@@ -297,11 +299,12 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
 
             return (
               <div key={stage.sopanaNumber} className="space-y-8">
-                {/* Vibrant Jewel-Tone Stage Banner */}
-                <motion.header
-                  whileHover={{ y: -2 }}
-                  transition={SPRING_SNAPPY}
-                  className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-lg border-b-4 banner-yantra-pattern ${palette.bannerGradient} ${palette.bannerBorder}`}
+                {stage.sopanaNumber > 1 && selectedSopana === 0 && (
+                  <PuspikaDivider className="pt-2" />
+                )}
+                {/* Vibrant Mineral-Pigment Stage Banner */}
+                <header
+                  className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-lg border-b-4 banner-yantra-pattern transition-transform duration-150 ease-out hover:-translate-y-0.5 ${palette.bannerGradient} ${palette.bannerBorder}`}
                 >
                   <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
@@ -339,13 +342,10 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                     </div>
 
                     {/* Strict Gate Guidebook CTA: opens unlocked week or shows lock notice */}
-                    <motion.button
+                    <button
                       type="button"
-                      whileHover={{ scale: 1.03, y: -1 }}
-                      whileTap={{ scale: 0.96, y: 1 }}
-                      transition={SPRING_SNAPPY}
                       onClick={() => handleWeekClick(guidebookWeek.weekNumber)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 border-b-2 px-4 py-2.5 text-xs font-extrabold text-white backdrop-blur-xs transition-colors whitespace-nowrap shrink-0 shadow-sm ${
+                      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 border-b-2 px-4 py-2.5 text-xs font-extrabold text-white transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0.5 active:scale-[0.97] whitespace-nowrap shrink-0 shadow-sm ${
                         !isStageUnlocked ? 'bg-black/25 hover:bg-black/35' : palette.ctaBg
                       }`}
                     >
@@ -363,9 +363,9 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                             ? `सोपान ${stage.sopanaNumber} अवरुद्ध`
                             : `Sopāna ${stage.sopanaNumber} Locked`}
                       </span>
-                    </motion.button>
+                    </button>
                   </div>
-                </motion.header>
+                </header>
 
                 {/* Winding Stepping-Stone Medallion Path */}
                 <div className="relative py-2">
@@ -410,11 +410,11 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                       const isShaking = shakenWeek === week.weekNumber;
 
                       return (
-                        <motion.div
+                        <div
                           key={week.weekNumber}
-                          animate={isShaking ? { x: [0, -7, 7, -5, 5, 0] } : { x: 0 }}
-                          transition={{ duration: 0.36 }}
-                          className="relative flex flex-col sm:flex-row items-center justify-center w-full max-w-[660px]"
+                          className={`week-row-perf relative flex flex-col sm:flex-row items-center justify-center w-full max-w-[660px] ${
+                            isShaking ? 'animate-week-shake' : ''
+                          }`}
                         >
                           <div className="relative flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 w-full sm:w-auto justify-center">
                             <div
@@ -425,8 +425,8 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                               {/* Tactile 76px Stepping-Stone Medallion */}
                               <div className="relative flex flex-col items-center shrink-0">
                                 {isCurrent && (
-                                  <span className="animate-float-callout mb-2 inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#FF7A18] to-[#F59E0B] px-3 py-1 text-[11px] font-extrabold tracking-wide text-white shadow-md shadow-[#EA580C]/25">
-                                    <Sparkles className="w-3 h-3" />
+                                  <span className="animate-float-callout mb-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D9381E] via-[#EA580C] to-[#D97706] border-b-2 border-[#9A3412] px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FFFBEB] shadow-md shadow-[#EA580C]/25">
+                                    <MangalaStarIcon className="w-3.5 h-3.5 text-[#FEF3C7]" />
                                     {medium === 'hi' ? 'आरम्भः · START' : 'START · आरम्भः'}
                                   </span>
                                 )}
@@ -440,20 +440,17 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                                     />
                                   )}
 
-                                  <motion.button
+                                  <button
                                     type="button"
-                                    whileHover={
-                                      unlocked ? { scale: 1.09, y: -3 } : { scale: 1.03 }
-                                    }
-                                    whileTap={{ scale: 0.93, y: 2 }}
-                                    transition={SPRING_BOUNCY}
                                     onClick={() => handleWeekClick(week.weekNumber)}
                                     aria-label={
                                       unlocked
                                         ? `Week ${week.weekNumber}: ${week.titleEn}`
                                         : `Week ${week.weekNumber} locked: pass Week ${week.weekNumber - 1} exam first`
                                     }
-                                    className={`group relative flex h-[76px] w-[76px] items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C] ${
+                                    className={`group relative flex h-[76px] w-[76px] items-center justify-center rounded-full transition-transform duration-150 ease-out active:scale-95 active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C] ${
+                                      unlocked ? 'hover:scale-[1.07] hover:-translate-y-0.5' : 'hover:scale-[1.02]'
+                                    } ${
                                       mastered
                                         ? 'bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-white border-b-4 border-[#B45309] shadow-lg shadow-[#F59E0B]/30'
                                         : isCurrent
@@ -511,20 +508,17 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                                         W{String(week.weekNumber).padStart(2, '0')}
                                       </span>
                                     </div>
-                                  </motion.button>
+                                  </button>
                                 </div>
                               </div>
 
                               {/* Vibrant Floating Devanagari + English/Hindi Unit Label Card */}
-                              <motion.button
+                              <button
                                 type="button"
-                                whileHover={
-                                  unlocked ? { y: -3, scale: 1.015 } : { y: -1 }
-                                }
-                                whileTap={{ scale: 0.985 }}
-                                transition={SPRING_SNAPPY}
                                 onClick={() => handleWeekClick(week.weekNumber)}
-                                className={`w-[274px] sm:w-[308px] rounded-2xl border p-3.5 text-left transition-shadow ${
+                                className={`w-[274px] sm:w-[308px] rounded-2xl border p-3.5 text-left transition-[transform,box-shadow,border-color] duration-150 ease-out active:scale-[0.985] ${
+                                  unlocked ? 'hover:-translate-y-0.5 hover:scale-[1.01]' : 'hover:-translate-y-0.5'
+                                } ${
                                   mastered
                                     ? 'bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7]/70 border-[#F59E0B]/60 border-b-3 border-b-[#D97706] shadow-sm hover:shadow-md'
                                     : isCurrent
@@ -591,10 +585,10 @@ export const SopanaLedger: React.FC<SopanaLedgerProps> = ({ weeks, onOpenWeek })
                                 >
                                   {medium === 'hi' ? week.titleHi : week.titleEn}
                                 </p>
-                              </motion.button>
+                              </button>
                             </div>
                           </div>
-                        </motion.div>
+                        </div>
                       );
                     })}
                   </div>
